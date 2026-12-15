@@ -77,6 +77,7 @@ export const steps = pgTable("steps", {
   dependsOn: uuid("depends_on").array().notNull().default(sql`'{}'::uuid[]`),
   details: jsonb("details").$type<{
     rideAlong: boolean; batchCount: number; ovenC?: number; conflict?: boolean; practiceSecondary?: boolean;
+    passiveStartedAt?: string;
   }>(),
 }, (table) => [index("steps_plan_start_idx").on(table.planId, table.startsAt)]);
 

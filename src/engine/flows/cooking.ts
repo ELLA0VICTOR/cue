@@ -26,24 +26,52 @@ export function markDone(plan: Dinner, contact: Contact, notices: Notice[], now:
   const last = notices.filter(({ kind, status }) => kind === "step" && status === "sent")
     .sort((a, b) => (b.sentAt ?? b.sendAt).toMillis() - (a.sentAt ?? a.sendAt).toMillis())[0];
   if (!last) return copy.noStep;
+  const current = planTime(plan, now);
+  let passive: ScheduledStep | undefined;
+  let active = false;
   let changed = false;
   for (const step of plan.schedule.steps) {
-    if (last.stepIds.includes(step.id) && step.status === "sent") {
+    if (!last.stepIds.includes(step.id) || step.status !== "sent") continue;
+    if (step.kind === "passive") {
+      step.passiveStartedAt ??= current;
+      passive ??= step;
+    } else {
       step.status = "done";
       changed = true;
+      active ||= step.kind === "active";
     }
   }
-  if (!changed) return nextReply(plan, contact, now);
   const next = nextStep(plan, now);
+  if (passive) {
+    const beans = passive.dishKey === "moi_moi" && passive.seq === 1;
+    const acknowledgement = beans ? copy.beansSoaking : copy.passiveStarted;
+    const following = beans && next?.dishId === passive.dishId && next.seq === 2
+      ? copy.afterBeanSoak(formatClock(next.startsAt, contact.clock)) : nextReply(plan, contact, now);
+    return `${acknowledgement} ${following}`;
+  }
+  if (!changed) return nextReply(plan, contact, now);
   if (!next) return copy.doneLast(formatClock(plan.schedule.eatAt, contact.clock));
-  const current = planTime(plan, now);
-  const dependenciesDone = next.dependsOn.every((id) => plan.schedule.steps.some((step) =>
-    step.id === id && (step.status === "done" || (step.status === "sent"
-      && step.startsAt.plus({ minutes: step.durationMin }) <= current)),
-  ));
-  return next.startsAt > current && dependenciesDone
+  return active && next.kind === "active" && next.startsAt > current && dependenciesFinished(next, plan, current)
     ? copy.doneAhead(next.dishLabel, stepPhrase(next))
     : copy.doneNext(formatClock(next.startsAt, contact.clock), next.dishLabel, stepPhrase(next));
+}
+
+function dependenciesFinished(next: ScheduledStep, plan: Dinner, current: DateTime): boolean {
+  const pending = [...next.dependsOn];
+  const visited = new Set<string>();
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (visited.has(id)) continue;
+    visited.add(id);
+    const step = plan.schedule.steps.find((entry) => entry.id === id);
+    if (!step || (step.status !== "sent" && step.status !== "done")) return false;
+    if (step.kind === "passive" || step.status === "sent") {
+      const end = (step.passiveStartedAt ?? step.startsAt).plus({ minutes: step.durationMin });
+      if (end > current) return false;
+    }
+    pending.push(...step.dependsOn);
+  }
+  return true;
 }
 
 export function findDish(input: string, plan: Dinner, now: DateTime) {

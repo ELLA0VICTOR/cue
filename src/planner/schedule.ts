@@ -18,6 +18,7 @@ export interface ScheduledStep {
   durationMin: number;
   kind: StepKind;
   status: StepStatus;
+  passiveStartedAt?: DateTime;
   dependsOn: string[];
   rideAlong: boolean;
   practiceSecondary?: boolean;

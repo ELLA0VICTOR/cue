@@ -63,6 +63,7 @@ async function readPlan(tx: Transaction, row: PlanRow, contact: Contact): Promis
       id: step.id, dishId: dish.id, dishKey: dish.key, dishLabel: dish.label,
       seq: step.seq, text: step.text, startsAt, remindAt: reminderTime(startsAt, quietHours),
       durationMin: step.durationMin, kind: step.kind, status: step.status, dependsOn: step.dependsOn,
+      passiveStartedAt: step.details?.passiveStartedAt ? DateTime.fromISO(step.details.passiveStartedAt, { zone }) : undefined,
       rideAlong: step.details?.rideAlong ?? false, batchCount: step.details?.batchCount ?? 1,
       ovenC: step.details?.ovenC, conflict: step.details?.conflict, practiceSecondary: step.details?.practiceSecondary,
     }];
@@ -92,6 +93,14 @@ function noticeValues(draft: NoticeDraft): typeof outbox.$inferInsert {
   };
 }
 
+function stepDetails(step: ScheduledStep) {
+  return {
+    rideAlong: step.rideAlong, batchCount: step.batchCount, ovenC: step.ovenC,
+    conflict: step.conflict, practiceSecondary: step.practiceSecondary,
+    passiveStartedAt: step.passiveStartedAt?.toISO() ?? undefined,
+  };
+}
+
 async function savePlan(tx: Transaction, dinner: Dinner, ownerUserId: string, previous: Dinner | null) {
   const { schedule, practice } = dinner;
   const details = {
@@ -107,8 +116,9 @@ async function savePlan(tx: Transaction, dinner: Dinner, ownerUserId: string, pr
     await tx.update(plans).set(record).where(eq(plans.id, dinner.id));
     for (const step of schedule.steps) {
       const old = previous.schedule.steps.find(({ id }) => id === step.id);
-      if (old?.status !== step.status || old.startsAt.toMillis() !== step.startsAt.toMillis()) {
-        await tx.update(steps).set({ status: step.status, startsAt: step.startsAt.toJSDate() })
+      if (old?.status !== step.status || old.startsAt.toMillis() !== step.startsAt.toMillis()
+        || old.passiveStartedAt?.toMillis() !== step.passiveStartedAt?.toMillis()) {
+        await tx.update(steps).set({ status: step.status, startsAt: step.startsAt.toJSDate(), details: stepDetails(step) })
           .where(eq(steps.id, step.id));
       }
     }
@@ -128,10 +138,7 @@ async function savePlan(tx: Transaction, dinner: Dinner, ownerUserId: string, pr
       id: step.id, planId: dinner.id, dishId: step.dishId, seq: step.seq, text: step.text,
       startsAt: step.startsAt.toJSDate(), durationMin: step.durationMin, kind: step.kind,
       status: step.status, dependsOn: step.dependsOn,
-      details: {
-        rideAlong: step.rideAlong, batchCount: step.batchCount, ovenC: step.ovenC,
-        conflict: step.conflict, practiceSecondary: step.practiceSecondary,
-      },
+      details: stepDetails(step),
     })));
   }
 }

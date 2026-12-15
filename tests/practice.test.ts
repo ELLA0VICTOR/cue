@@ -108,4 +108,23 @@ describe("the simulator's engine and scheduler", () => {
     expect(sim.sends.at(-1)?.body).toContain("Here's your plan for 20:00");
     expect(sim.sends.at(-1)?.body).toContain("Jollof rice (30), Chicken (14), Moi moi (30), Dodo (30)");
   });
+
+  it("acknowledges starting the 12:55 soak without advancing the 14:25 peel or other reminders", async () => {
+    const sim = setup();
+    await sim.text("jollof for 30, chicken, moi moi, dodo. eat at 7");
+    await sim.text("ok");
+    await sim.advance(start.set({ hour: 12, minute: 55 }));
+    const pending = () => sim.store.rows().filter((row) => row.kind === "step" && row.status === "pending")
+      .map((row) => [row.id, row.sendAt.toMillis()]);
+    const before = pending();
+    await sim.text("done");
+    expect(sim.sends.at(-1)?.body).toBe("Got it, the beans are soaking. Next at 14:25: peel them.");
+    expect(pending()).toEqual(before);
+    const dinner = [...sim.store.plans.values()][0]!;
+    const soak = dinner.schedule.steps.find((step) => step.dishKey === "moi_moi" && step.seq === 1)!;
+    expect(soak.status).toBe("sent");
+    expect(soak.passiveStartedAt?.toFormat("HH:mm")).toBe("12:55");
+    await sim.text("next");
+    expect(sim.sends.at(-1)?.body).toBe("Next at 14:25: Moi moi, peel the soaked beans.");
+  });
 });
