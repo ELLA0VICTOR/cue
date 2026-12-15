@@ -5,7 +5,6 @@ const uniqueZones: Record<string, string> = {
   "234": "Africa/Lagos", "44": "Europe/London", "233": "Africa/Accra",
   "254": "Africa/Nairobi", "27": "Africa/Johannesburg", "353": "Europe/Dublin",
 };
-const knownPrefixes = ["234", "233", "254", "353", "44", "27", "61", "1"];
 
 export function contactIdentity(input: {
   handle: string;
@@ -17,7 +16,8 @@ export function contactIdentity(input: {
   zoneOverride?: string;
 }): ContactIdentity {
   const handleHash = hashHandle(input.salt, input.handle);
-  const countryCode = knownPrefixes.find((prefix) => input.handle.startsWith(`+${prefix}`)) ?? null;
+  const countryCode = input.handle.startsWith("+")
+    ? parsePhoneNumberFromString(input.handle)?.countryCallingCode ?? null : null;
   const automatic = countryCode ? uniqueZones[countryCode] : undefined;
   return {
     handleHash, chatId: input.chatId, service: input.service, countryCode,
@@ -27,3 +27,4 @@ export function contactIdentity(input: {
     isTester: input.testerHashes.includes(handleHash),
   };
 }
+import { parsePhoneNumberFromString } from "libphonenumber-js/min";

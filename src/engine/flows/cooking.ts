@@ -28,7 +28,7 @@ export function markDone(plan: Dinner, contact: Contact, notices: Notice[], now:
   if (!last) return copy.noStep;
   const current = planTime(plan, now);
   let passive: ScheduledStep | undefined;
-  let active = false;
+  let onlyActive = true;
   let changed = false;
   for (const step of plan.schedule.steps) {
     if (!last.stepIds.includes(step.id) || step.status !== "sent") continue;
@@ -38,7 +38,7 @@ export function markDone(plan: Dinner, contact: Contact, notices: Notice[], now:
     } else {
       step.status = "done";
       changed = true;
-      active ||= step.kind === "active";
+      onlyActive &&= step.kind === "active";
     }
   }
   const next = nextStep(plan, now);
@@ -51,7 +51,7 @@ export function markDone(plan: Dinner, contact: Contact, notices: Notice[], now:
   }
   if (!changed) return nextReply(plan, contact, now);
   if (!next) return copy.doneLast(formatClock(plan.schedule.eatAt, contact.clock));
-  return active && next.kind === "active" && next.startsAt > current && dependenciesFinished(next, plan, current)
+  return onlyActive && next.kind === "active" && next.startsAt > current && dependenciesFinished(next, plan, current)
     ? copy.doneAhead(next.dishLabel, stepPhrase(next))
     : copy.doneNext(formatClock(next.startsAt, contact.clock), next.dishLabel, stepPhrase(next));
 }

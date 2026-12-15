@@ -114,6 +114,7 @@ describe("the simulator's engine and scheduler", () => {
     await sim.text("jollof for 30, chicken, moi moi, dodo. eat at 7");
     await sim.text("ok");
     await sim.advance(start.set({ hour: 12, minute: 55 }));
+    expect(sim.sends.at(-1)?.body).toContain("Reply DONE when you've started this step");
     const pending = () => sim.store.rows().filter((row) => row.kind === "step" && row.status === "pending")
       .map((row) => [row.id, row.sendAt.toMillis()]);
     const before = pending();

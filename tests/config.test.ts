@@ -13,4 +13,13 @@ describe("environment", () => {
     expect(() => parseConfig({ NODE_ENV: "production", LINQ_VERIFY_SIGNATURES: "false" }))
       .toThrow(/LINQ_VERIFY_SIGNATURES \(Must be true in production\)/);
   });
+
+  it("boots in signed production dry-run mode without live Linq credentials", () => {
+    const env = {
+      NODE_ENV: "production", DATABASE_URL: "postgresql://localhost/cue",
+      HASH_SALT: "fake-production-salt-for-tests-12345", LINQ_DRY_RUN: "true", LINQ_PHONE_NUMBER: "",
+    };
+    expect(parseConfig(env)).toMatchObject({ LINQ_DRY_RUN: true, LINQ_VERIFY_SIGNATURES: true });
+    expect(() => parseConfig({ ...env, LINQ_DRY_RUN: "false" })).toThrow(/LINQ_API_KEY/);
+  });
 });

@@ -76,5 +76,5 @@ export interface Turn {
 }
 
 export interface ConversationStore {
-  runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>): Promise<void>;
+  runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>, eventId?: string): Promise<void>;
 }

@@ -8,14 +8,17 @@ const optional = <T extends z.ZodType>(schema: T) =>
 
 export const hashSaltSchema = z.string().min(32);
 export const databaseUrlSchema = z.url({ protocol: /^postgres(?:ql)?$/ });
+export const webhookSecretSchema = z.string().regex(/^whsec_[A-Za-z0-9+/]+={0,2}$/)
+  .refine((secret) => Buffer.from(secret.slice(6), "base64").length >= 16);
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+  BIND_HOST: z.string().min(1).default("0.0.0.0"),
   DATABASE_URL: optional(databaseUrlSchema),
   LINQ_API_KEY: optional(z.string().min(1)),
   LINQ_PHONE_NUMBER: optional(z.string().regex(/^\+[1-9]\d{6,14}$/)),
-  LINQ_WEBHOOK_SECRET: optional(z.string().regex(/^whsec_[A-Za-z0-9+/]+={0,2}$/)),
+  LINQ_WEBHOOK_SECRET: optional(webhookSecretSchema),
   LINQ_DRY_RUN: z.stringbool({ truthy: ["true"], falsy: ["false"] }).default(false),
   LINQ_VERIFY_SIGNATURES: z.stringbool({ truthy: ["true"], falsy: ["false"] }).default(true),
   LLM_BASE_URL: optional(z.url({ protocol: /^https?$/ })),
@@ -43,15 +46,19 @@ const envSchema = z.object({
     });
   }
 
-  const required = ["DATABASE_URL", "HASH_SALT", "LINQ_WEBHOOK_SECRET",
-    "LINQ_PHONE_NUMBER", "PUBLIC_BASE_URL"] as const;
+  const required = ["DATABASE_URL", "HASH_SALT"] as const;
   for (const key of required) {
     if (!env[key]) {
       context.addIssue({ code: "custom", path: [key], message: "Required in production" });
     }
   }
-  if (!env.LINQ_DRY_RUN && !env.LINQ_API_KEY) {
-    context.addIssue({ code: "custom", path: ["LINQ_API_KEY"], message: "Required for live sends" });
+  if (!env.LINQ_DRY_RUN) {
+    for (const key of ["LINQ_API_KEY", "LINQ_WEBHOOK_SECRET", "LINQ_PHONE_NUMBER", "PUBLIC_BASE_URL"] as const) {
+      if (!env[key]) context.addIssue({ code: "custom", path: [key], message: "Required for live sends" });
+    }
+    if (env.PUBLIC_BASE_URL && new URL(env.PUBLIC_BASE_URL).protocol !== "https:") {
+      context.addIssue({ code: "custom", path: ["PUBLIC_BASE_URL"], message: "Use HTTPS for live webhooks" });
+    }
   }
 });
 
@@ -64,3 +71,5 @@ export function parseConfig(env: NodeJS.ProcessEnv) {
   );
   throw new Error(`Invalid environment configuration: ${issues.join(", ")}`);
 }
+
+export type Config = ReturnType<typeof parseConfig>;

@@ -6,6 +6,7 @@ import type { DishWeight } from "../planner/dishes.ts";
 import type { ScheduleWarning } from "../planner/schedule.ts";
 import type { ParsedMenu } from "../planner/parseMenu.ts";
 import type { Contact, NoticeDraft } from "../engine/model.ts";
+import type { InboundPayload } from "../linq/inbound.ts";
 
 const timestampWithZone = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -45,6 +46,7 @@ export const plans = pgTable("plans", {
     requestedEatAt: string;
     quietHours: boolean;
     tooSoon?: boolean;
+    dryRun?: boolean;
     warnings: ScheduleWarning[];
     menu?: ParsedMenu;
     practice?: { startedAt: string; planOrigin: string };
@@ -97,6 +99,7 @@ export const outbox = pgTable("outbox", {
   }).notNull().default("pending"),
   attempts: integer("attempts").notNull().default(0),
   linqMessageId: text("linq_message_id"),
+  deliveryStatus: text("delivery_status", { enum: ["delivered", "failed"] }),
   lastError: text("last_error"),
   claimedAt: timestampWithZone("claimed_at"),
   sentAt: timestampWithZone("sent_at"),
@@ -105,6 +108,7 @@ export const outbox = pgTable("outbox", {
   index("outbox_due_idx").on(table.sendAt).where(sql`${table.status} = 'pending'`),
   index("outbox_user_idx").on(table.userId),
   index("outbox_plan_idx").on(table.planId),
+  index("outbox_linq_message_idx").on(table.linqMessageId),
   index("outbox_chat_sent_idx").on(table.chatId, table.sentAt).where(sql`${table.status} = 'sent'`),
 ]);
 
@@ -112,7 +116,10 @@ export const inboundEvents = pgTable("inbound_events", {
   eventId: text("event_id").primaryKey(),
   receivedAt: timestampWithZone("received_at").notNull().defaultNow(),
   processed: boolean("processed").notNull().default(false),
-});
+  payload: jsonb("payload").$type<InboundPayload>(),
+  availableAt: timestampWithZone("available_at").notNull().defaultNow(),
+}, (table) => [index("inbound_due_idx").on(table.availableAt)
+  .where(sql`${table.processed} = false and ${table.payload} is not null`)]);
 
 export const metricsDaily = pgTable("metrics_daily", {
   day: date("day").primaryKey(),

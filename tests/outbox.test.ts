@@ -5,11 +5,12 @@ import type { Notice } from "../src/engine/model.ts";
 import { LinqSendError } from "../src/linq/client.ts";
 import { createScheduler } from "../src/scheduler/loop.ts";
 
-function queue() {
+function queue(softLimit?: number) {
   let now = DateTime.utc(2026, 12, 25, 9, 0);
   const store = new MemoryStore();
   const send = vi.fn().mockResolvedValue({ messageId: "linq-message" });
-  const scheduler = createScheduler({ store, client: { send }, now: () => now });
+  const log = vi.fn();
+  const scheduler = createScheduler({ store, client: { send }, now: () => now, softLimit, log });
   const advance = (minutes: number) => { now = now.plus({ minutes }); };
   function add(id: string, minutes: number, kind: Notice["kind"] = "step") {
     const notice: Notice = {
@@ -20,7 +21,7 @@ function queue() {
     store.outbox.set(id, notice);
     return notice;
   }
-  return { store, scheduler, send, advance, add };
+  return { store, scheduler, send, advance, add, log };
 }
 
 describe("outbox scheduler", () => {
@@ -67,5 +68,16 @@ describe("outbox scheduler", () => {
     expect(store.outbox.get("one")?.stepIds.sort()).toEqual(["step-one", "step-three", "step-two"]);
     expect(store.outbox.get("two")?.status).toBe("cancelled");
     expect(store.outbox.get("future")?.status).toBe("pending");
+  });
+
+  it("keeps essential messages and drops optional copy at the send soft limit", async () => {
+    const { scheduler, send, add, log } = queue(1);
+    add("first", 0, "reply");
+    await scheduler.tick();
+    const end = add("dinner", 0, "complete");
+    end.optionalSuffix = " Optional photo line";
+    await scheduler.tick();
+    expect(send.mock.calls.map(([message]) => message.body)).toEqual(["Step first", "Step dinner"]);
+    expect(log).toHaveBeenCalledExactlyOnceWith("Outbound send soft limit reached");
   });
 });

@@ -34,7 +34,12 @@ export function reminders(contact: Contact, plan: Dinner, now: DateTime, existin
     if (practice) sendAt = afterPracticeGap(sendAt, previous);
     previous = sendAt;
     let body = stepMessage(batch, contact.clock, practice?.speed);
-    if (alreadyAnnounced + index < 2) body += `\n${copy.doneInstruction}`;
+    if (alreadyAnnounced + index < 2) {
+      const passive = batch.steps.filter((step) => step.kind === "passive").length;
+      const instruction = passive === 0 ? copy.doneInstruction
+        : passive === batch.steps.length ? copy.passiveDoneInstruction : copy.mixedDoneInstruction;
+      body += `\n${instruction}`;
+    }
     return notice(contact, plan, body, sendAt, "step", batch.steps.map(({ id }) => id));
   });
 

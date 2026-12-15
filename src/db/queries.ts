@@ -1,13 +1,14 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, lt, lte, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, lt, lte, notInArray, notLike, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { DateTime } from "luxon";
 import type { Contact, ContactIdentity, Conversation, Dinner, Notice, NoticeDraft, Turn } from "../engine/model.ts";
+import { DRY_RUN_CHAT_PREFIX } from "../linq/inbound.ts";
 import { dishes, isDishKey } from "../planner/dishes.ts";
 import { overnightSteps, reminderTime } from "../planner/schedule.ts";
 import type { Schedule, ScheduledDish, ScheduledStep } from "../planner/schedule.ts";
 import { overdueCatchUps } from "../scheduler/loop.ts";
 import type { DeliveryContext, DeliveryResult } from "../scheduler/loop.ts";
-import { metricsDaily, outbox, planDishes, plans, steps, users } from "./schema.ts";
+import { inboundEvents, metricsDaily, outbox, planDishes, plans, steps, users } from "./schema.ts";
 
 type Database = NodePgDatabase;
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -101,11 +102,12 @@ function stepDetails(step: ScheduledStep) {
   };
 }
 
-async function savePlan(tx: Transaction, dinner: Dinner, ownerUserId: string, previous: Dinner | null) {
+async function savePlan(tx: Transaction, dinner: Dinner, contact: Contact, previous: Dinner | null) {
   const { schedule, practice } = dinner;
   const details = {
     zone: schedule.eatAt.zoneName ?? "UTC", requestedEatAt: schedule.requestedEatAt.toISO()!,
     quietHours: schedule.quietHours, tooSoon: schedule.tooSoon, warnings: schedule.warnings, menu: dinner.menu,
+    dryRun: contact.chatId.startsWith(DRY_RUN_CHAT_PREFIX),
     practice: practice ? { startedAt: practice.startedAt.toISO()!, planOrigin: practice.planOrigin.toISO()! } : undefined,
   };
   const record = {
@@ -125,7 +127,7 @@ async function savePlan(tx: Transaction, dinner: Dinner, ownerUserId: string, pr
     return;
   }
   await tx.insert(plans).values({
-    ...record, id: dinner.id, ownerUserId, mode: dinner.mode, createdAt: dinner.createdAt.toJSDate(),
+    ...record, id: dinner.id, ownerUserId: contact.id, mode: dinner.mode, createdAt: dinner.createdAt.toJSDate(),
   });
   if (schedule.dishes.length) {
     await tx.insert(planDishes).values(schedule.dishes.map((dish) => ({
@@ -143,7 +145,7 @@ async function savePlan(tx: Transaction, dinner: Dinner, ownerUserId: string, pr
   }
 }
 
-async function incrementDay(tx: Transaction, now: DateTime, field: "receives" | "sends" | "plans", stepCount = 0) {
+async function incrementDay(tx: Transaction, now: DateTime, field: "receives" | "sends" | "plans" | "realUsers", stepCount = 0) {
   const day = now.toUTC().toISODate()!;
   await tx.insert(metricsDaily).values({ day, [field]: 1, stepsSent: stepCount })
     .onConflictDoUpdate({ target: metricsDaily.day, set: {
@@ -160,14 +162,19 @@ function lease(notice: Notice, includeCancelled = false) {
 
 export function createPostgresStore(db: Database) {
   return {
-    async runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>): Promise<void> {
+    async runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>, eventId?: string): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${identity.handleHash}, 0))`);
-        await tx.insert(users).values({
+        if (eventId) {
+          const [event] = await tx.select({ processed: inboundEvents.processed }).from(inboundEvents)
+            .where(eq(inboundEvents.eventId, eventId)).for("update");
+          if (!event || event.processed) return;
+        }
+        const [newContact] = await tx.insert(users).values({
           handleHash: identity.handleHash, chatId: identity.chatId, tz: identity.tz,
           zoneKnown: identity.zoneKnown, clock: identity.clock, service: identity.service,
           countryCode: identity.countryCode, isTester: identity.isTester, lastSeenAt: now.toJSDate(),
-        }).onConflictDoNothing({ target: users.handleHash });
+        }).onConflictDoNothing({ target: users.handleHash }).returning({ id: users.id });
         const [row] = await tx.select().from(users).where(eq(users.handleHash, identity.handleHash)).for("update");
         const contact = readContact(row!, identity);
         const [active] = await tx.select().from(plans).where(and(
@@ -181,8 +188,19 @@ export function createPostgresStore(db: Database) {
           ? { ...previous, schedule: { ...previous.schedule, steps: previous.schedule.steps.map((step) => ({ ...step })) } }
           : null;
         const result = await decide({ contact, plan: statePlan, notices });
+        const productionChat = !identity.chatId.startsWith(DRY_RUN_CHAT_PREFIX);
+        const newPlan = result.plan && result.plan.id !== previous?.id;
+        const actuallyPlanned = sql`coalesce(${plans.details}->>'dryRun', 'false') <> 'true'`;
+        const [olderPlan] = newPlan && productionChat && !identity.isTester
+          ? await tx.select({ id: plans.id }).from(plans)
+            .where(and(eq(plans.ownerUserId, contact.id), actuallyPlanned)).limit(1)
+          : [];
         if (!result.contact) {
           await tx.delete(users).where(eq(users.id, contact.id));
+          await tx.update(inboundEvents).set({ processed: true, payload: null }).where(and(
+            eq(inboundEvents.processed, false),
+            sql`${inboundEvents.payload}->'identity'->>'handleHash' = ${identity.handleHash}`,
+          ));
         } else {
           const updated = result.contact;
           await tx.update(users).set({
@@ -203,14 +221,26 @@ export function createPostgresStore(db: Database) {
             ));
           }
           if (result.plan) {
-            await savePlan(tx, result.plan, contact.id, previous);
+            await savePlan(tx, result.plan, updated, previous);
           }
         }
         if (result.enqueue.length) {
           await tx.insert(outbox).values(result.enqueue.map(noticeValues));
         }
-        await incrementDay(tx, now, "receives");
-        if (result.plan && result.plan.id !== previous?.id) await incrementDay(tx, now, "plans");
+        if (productionChat) {
+          await incrementDay(tx, now, "receives");
+          if (newPlan) {
+            await incrementDay(tx, now, "plans");
+            if (!olderPlan && !identity.isTester) await incrementDay(tx, now, "realUsers");
+          }
+          if (newContact) {
+            const [current] = await tx.select({ contacts: sql<number>`count(*)::int` }).from(users)
+              .where(notLike(users.chatId, `${DRY_RUN_CHAT_PREFIX}%`));
+            if ((current?.contacts ?? 0) >= 90) console.warn("Linq contact count reached 90");
+          }
+        }
+        if (eventId) await tx.update(inboundEvents).set({ processed: true, payload: null })
+          .where(eq(inboundEvents.eventId, eventId));
       });
     },
 
@@ -308,7 +338,9 @@ export function createPostgresStore(db: Database) {
             ));
           }
           if (!row.userId) await tx.delete(outbox).where(eq(outbox.id, row.id));
-          await incrementDay(tx, result.at, "sends", row.stepIds.length);
+          if (!notice.chatId.startsWith(DRY_RUN_CHAT_PREFIX)) {
+            await incrementDay(tx, result.at, "sends", row.stepIds.length);
+          }
         } else if (result.kind === "failed" && !notice.userId) {
           await tx.delete(outbox).where(lease(notice));
         } else {
@@ -318,6 +350,32 @@ export function createPostgresStore(db: Database) {
           }).where(lease(notice));
         }
       });
+    },
+
+    async stats(testerHashes: readonly string[], now: DateTime) {
+      const real = and(eq(users.isTester, false), notLike(users.chatId, `${DRY_RUN_CHAT_PREFIX}%`),
+        testerHashes.length ? notInArray(users.handleHash, [...testerHashes]) : undefined);
+      const [[dinners], [texts], [totals], [contacts]] = await Promise.all([
+        db.select({
+          realCooks: sql<number>`count(distinct ${users.id})::int`,
+          countries: sql<number>`count(distinct ${users.countryCode})::int`,
+          plansCreated: sql<number>`count(*) filter (where ${plans.mode} = 'real')::int`,
+          practiceRuns: sql<number>`count(*) filter (where ${plans.mode} = 'practice')::int`,
+        }).from(plans).innerJoin(users, eq(plans.ownerUserId, users.id))
+          .where(and(real, sql`coalesce(${plans.details}->>'dryRun', 'false') <> 'true'`)),
+        db.select({ stepsTexted: sql<number>`coalesce(sum(cardinality(${outbox.stepIds})), 0)::int` })
+          .from(outbox).innerJoin(users, eq(outbox.userId, users.id))
+          .where(and(real, eq(outbox.status, "sent"), notLike(outbox.chatId, `${DRY_RUN_CHAT_PREFIX}%`))),
+        db.select({ sendsTotal: sql<number>`coalesce(sum(${metricsDaily.sends}), 0)::int` }).from(metricsDaily),
+        db.select({ contacts: sql<number>`count(*)::int` }).from(users)
+          .where(notLike(users.chatId, `${DRY_RUN_CHAT_PREFIX}%`)),
+      ]);
+      return {
+        realCooks: dinners?.realCooks ?? 0, countries: dinners?.countries ?? 0,
+        plansCreated: dinners?.plansCreated ?? 0, practiceRuns: dinners?.practiceRuns ?? 0,
+        stepsTexted: texts?.stepsTexted ?? 0, sendsTotal: totals?.sendsTotal ?? 0,
+        contacts: contacts?.contacts ?? 0, updatedAt: now.toUTC().toISO()!,
+      };
     },
   };
 }

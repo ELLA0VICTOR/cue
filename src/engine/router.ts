@@ -13,10 +13,10 @@ import type { ContactIdentity, Conversation, ConversationStore, Dinner, NoticeDr
 
 export function createEngine(store: ConversationStore, language: LanguageService) {
   return {
-    async receive(identity: ContactIdentity, rawText: string, now: DateTime): Promise<void> {
+    async receive(identity: ContactIdentity, rawText: string, now: DateTime, eventId?: string): Promise<void> {
       const text = redactHandles(rawText);
       if (!text) return;
-      await store.runTurn(identity, now, (state) => decide(state, text, now, language));
+      await store.runTurn(identity, now, (state) => decide(state, text, now, language), eventId);
     },
   };
 }
