@@ -1,3 +1,9 @@
+import type { DateTime } from "luxon";
+import { BRAND } from "../config.ts";
+import { groupConsecutiveSteps } from "../planner/batch.ts";
+import type { StepBatch } from "../planner/batch.ts";
+import type { Schedule, ScheduledStep } from "../planner/schedule.ts";
+
 export const dishCopy = {
   jollof_rice: {
     label: "Jollof rice",
@@ -185,3 +191,129 @@ export const plannerCopy = {
   thawTooSoon: "There isn't enough time to thaw the turkey in the fridge. Check cold-water thawing guidance or choose a different plan.",
   estimate: "(my estimate)",
 } as const;
+
+export type ClockStyle = "12h" | "24h";
+
+export function formatClock(time: DateTime, style: ClockStyle, compact = false): string {
+  return time.setLocale("en").toFormat(style === "24h" ? "HH:mm" : compact ? "h:mm" : "h:mm a");
+}
+
+export const copy = {
+  greeting: `Hi, I'm ${BRAND.name} 🎄 I'll get your Christmas dinner on the table on time.
+
+Tell me what you're cooking and when you want to eat. Like:
+"jollof for 20, chicken, moi moi, dodo. eat at 7"
+
+Want to see how it works first? Text DEMO for a 5-minute practice run.`,
+  askCity: "Quick one so the times are right: which city are you cooking in?",
+  unknownCity: "I couldn't get the time zone from that. Reply with your city and country.",
+  askTime: "What time do you want to eat? Reply with a time, like 7 PM.",
+  askMenu: "Tell me what you're cooking and when you want to eat.",
+  unknownMenu: "I couldn't make a plan from that. Try listing your dishes and when you want to eat.",
+  confirm: (first: string) => `You're on. First text at ${first}.\nReply DONE after each step, LATE 15 if you fall behind, or NEXT anytime.`,
+  doneNext: (time: string, dish: string, step: string) => `✅ Nice. Next at ${time}: ${dish}, ${step}.`,
+  doneAhead: (dish: string, step: string) => `✅ You're ahead. You can start the next one now: ${dish}, ${step}.`,
+  doneLast: (time: string) => `✅ Nice. Dinner is at ${time}.`,
+  late: (minutes: number, eat: string) => `Moved everything back ${minutes} min. Dinner is now ${eat}.`,
+  next: (time: string, dish: string, step: string) => `Next at ${time}: ${dish}, ${step}.`,
+  nextEat: (time: string) => `Next at ${time}: Eat!`,
+  noPlan: "Send me a menu and when you want to eat to get started.",
+  noStep: "There's no step to mark done yet. Reply NEXT to see what’s coming.",
+  skipped: (dish: string) => `Skipped ${dish}.`,
+  notInPlan: "I couldn't find that dish in this dinner. Reply PLAN to see what's left.",
+  stop: "Stopped. No more texts for this dinner. Text me a new menu anytime.",
+  deleted: "Done. I've deleted everything about you.",
+  help: "Send your menu and eat time, then OK to start. Try DEMO or PRACTICE. During dinner, send DONE, NEXT, PLAN, LATE 15, SKIP followed by a dish, or STOP. Text DELETE to erase your data.",
+  offTopic: "I only do dinner timing, but I'm good at it. Send me a menu.",
+  doneInstruction: "Reply DONE when finished",
+  nudge: "Still with me? Reply LATE 15 if you need more time.",
+  practiceDone: "Practice done. That's how Christmas Day will feel.\nSend me your real menu when you're ready, or DEMO to run it again.",
+  practiceSample: "jollof rice for 10, chicken, dodo, coleslaw, eat in 3 hours",
+  practiceHeader: (speed: number) => `[Practice · 1 min = ${speed} min of cooking]`,
+  dinnerDone: (time: string, count: number, includePhotoLine: boolean) =>
+    `${time}. Time to eat 🎉 Merry Christmas!\n${count} steps, on time.${includePhotoLine ? " Reply with a photo of the table if you want, I'd love to see it." : ""}`,
+  afterPhoto: "That looks amazing.",
+  catchUp: (body: string) => `Sorry, I was offline for a bit. You should now be on: ${body}`,
+} as const;
+
+export function stepPhrase(step: ScheduledStep): string {
+  const text = step.text.replace(/[.!?]+$/, "");
+  return text[0]?.toLowerCase() + text.slice(1);
+}
+
+function describeGroup(steps: ScheduledStep[]): string {
+  const first = steps[0]!;
+  const instruction = steps.map(stepPhrase).join(", then ");
+  const duration = steps.reduce((total, step) => total + step.durationMin, 0);
+  const warning = steps.some((step) => step.conflict) ? ` ${plannerCopy.activeCollision}` : "";
+  return `${first.dishLabel}: ${instruction} (${duration} min)${warning}`;
+}
+
+export function stepMessage(batch: StepBatch, style: ClockStyle, practiceSpeed?: number): string {
+  const steps = groupConsecutiveSteps(batch.steps);
+  const first = batch.steps[0]!;
+  const time = formatClock(first.startsAt, style);
+  const prefix = practiceSpeed ? `${copy.practiceHeader(practiceSpeed)}\nPlan time ` : "";
+  if (steps.length === 1) return `${prefix}${time} · ${describeGroup(steps[0]!)}`;
+  const sameTime = steps.every(([step]) => step!.startsAt.toMillis() === first.startsAt.toMillis());
+  const items = steps.map((group) => {
+    const clock = sameTime ? "" : `${formatClock(group[0]!.startsAt, style, true)} `;
+    return `· ${clock}${describeGroup(group)}`;
+  });
+  const helper = sameTime && batch.steps.some((step) => step.dishKey === "moi_moi")
+    ? ["Two at once. If someone's helping, hand them the moi moi."]
+    : [];
+  return [`${prefix}${time}`, ...items, ...helper].join("\n");
+}
+
+function planRow(step: ScheduledStep, style: ClockStyle): string {
+  const warning = step.conflict ? ` ${plannerCopy.activeCollision}` : "";
+  return `${formatClock(step.startsAt, style, true)} ${step.dishLabel}: ${stepPhrase(step)}${warning}`;
+}
+
+export function planReply(plan: Schedule, style: ClockStyle, city?: string): string {
+  const eat = formatClock(plan.eatAt, style);
+  const start = formatClock(plan.startsAt, style);
+  const night = new Set(plan.overnightSteps.map(({ id }) => id));
+  const daytime = plan.steps.filter(({ id }) => !night.has(id));
+  const rows = daytime.map((step) => planRow(step, style));
+  if (rows.length + 1 > 10) rows.splice(8, rows.length - 8, `...and ${daytime.length - 8} more`);
+  const servings = plan.dishes.map((dish) => `${dish.label} (${dish.servings})${dish.estimated ? ` ${plannerCopy.estimate}` : ""}`);
+  const assumptions = [
+    ...(plan.dishes.some((dish) => dish.assumedServings) ? ["8 servings where you didn’t give a count"] : []),
+    ...plan.dishes.flatMap((dish) => dish.assumedWeight
+      ? [`a ${dish.assumedWeight.value} ${dish.assumedWeight.unit} ${dish.label.toLowerCase()}`]
+      : []),
+  ];
+  const notes = plan.dishes.flatMap((dish) => {
+    if (dish.key === "moi_moi") {
+      const soak = plan.steps.find((step) => step.dishId === dish.id && step.seq === 1);
+      if (soak?.startsAt.hasSame(plan.eatAt, "day") && dish.holdNote) return [dish.holdNote];
+    }
+    return [];
+  });
+  return [
+    plan.tooSoon ? `The earliest dinner can be ready is ${eat}.` : `Here's your plan for ${eat} 🍽️`,
+    ...(city ? [`Times are for ${city}.`] : []),
+    "",
+    ...(plan.overnightSteps.length ? ["Tonight:", ...plan.overnightSteps.map((step) => planRow(step, style)), ""] : []),
+    `Start at ${start}.`,
+    ...rows,
+    `${formatClock(plan.eatAt, style, true)} Eat!`,
+    "",
+    `Servings: ${servings.join(", ")}.`,
+    ...(assumptions.length ? [`I assumed ${assumptions.join(" and ")}. Reply to change.`] : []),
+    ...new Set(notes),
+    ...new Set(plan.dishes.flatMap((dish) => dish.safety ? [dish.safety] : [])),
+    ...plan.warnings.filter((warning) => warning !== "activeCollision").map((warning) => plannerCopy[warning]),
+    "",
+    `${plan.steps.length} steps. I'll text each one when it's due.`,
+    plan.tooSoon ? "Reply OK to move dinner to this time, or name a new time." : "Reply OK to start, or tell me what to change.",
+  ].join("\n");
+}
+
+export function remainingPlan(steps: ScheduledStep[], style: ClockStyle): string {
+  const rows = steps.slice(0, 12).map((step) => planRow(step, style));
+  if (steps.length > 12) rows.splice(11, 1, `...and ${steps.length - 11} more`);
+  return rows.join("\n");
+}

@@ -27,17 +27,38 @@ describe("backward scheduling", () => {
   it("scales a mixed Nigerian menu, makes dodo last, and keeps dish chains ordered", () => {
     const schedule = plan("jollof for 30, chicken, moi moi, dodo. eat at 7");
     expect(schedule.steps).toHaveLength(19);
-    expect(schedule.dishes.map(({ servings }) => servings)).toEqual([30, 8, 8, 8]);
+    expect(schedule.dishes.map(({ servings }) => servings)).toEqual([30, 30, 30, 30]);
     expect(schedule.steps.filter((step) => step.dishKey === "jollof_rice")
       .map(({ durationMin }) => durationMin)).toEqual([15, 55, 5, 10, 55, 3, 10]);
-    expect(schedule.steps.at(-1)).toMatchObject({ dishKey: "dodo", durationMin: 5 });
-    expect(schedule.steps.at(-1)?.startsAt.toFormat("HH:mm")).toBe("18:55");
+    expect(schedule.steps.at(-1)).toMatchObject({ dishKey: "dodo", durationMin: 15 });
+    expect(schedule.steps.at(-1)?.startsAt.toFormat("HH:mm")).toBe("18:45");
     expect(schedule.warnings).not.toContain("activeCollision");
     for (const step of schedule.steps) {
       for (const dependency of step.dependsOn) {
         expect(schedule.steps.find(({ id }) => id === dependency)?.startsAt.toMillis())
           .toBeLessThanOrEqual(step.startsAt.toMillis());
       }
+    }
+  });
+
+  it("keeps every dish's cooking chain tight and a single cook's active steps disjoint", () => {
+    const schedule = plan("jollof for 30, chicken, moi moi, dodo. eat at 7");
+    for (const dish of schedule.dishes) {
+      const steps = schedule.steps.filter((step) => step.dishId === dish.id && step.kind !== "check");
+      for (const [index, step] of steps.entries()) {
+        const next = steps[index + 1];
+        if (!next || /\b(?:soak|marinate)\b/i.test(step.text)) continue;
+        const gap = next.startsAt.diff(step.startsAt.plus({ minutes: step.durationMin }), "minutes").minutes;
+        expect(gap).toBeGreaterThanOrEqual(0);
+        expect(gap).toBeLessThanOrEqual(20);
+      }
+    }
+    const jollof = schedule.steps.filter(({ dishKey }) => dishKey === "jollof_rice");
+    expect(jollof[3]?.startsAt.diff(jollof[1]!.startsAt.plus({ minutes: jollof[1]!.durationMin }), "minutes").minutes).toBe(5);
+    const active = schedule.steps.filter(({ kind }) => kind === "active");
+    for (const [index, step] of active.entries()) {
+      const next = active[index + 1];
+      if (next) expect(next.startsAt.toMillis()).toBeGreaterThanOrEqual(step.startsAt.plus({ minutes: step.durationMin }).toMillis());
     }
   });
 

@@ -182,67 +182,81 @@ function overlaps(a: TimelineStep, b: TimelineStep): boolean {
   return a.startsAt < endAt(b) && b.startsAt < endAt(a);
 }
 
-function moveEarlier(timeline: DishTimeline, step: TimelineStep, deadline: DateTime): void {
-  for (let index = timeline.steps.indexOf(step); index >= 0; index--) {
-    const current = timeline.steps[index]!;
-    if (current.checkOf) continue;
-    if (endAt(current) <= deadline) break;
-
-    const start = deadline.minus({ minutes: current.durationMin });
-    const adjustment = start.toMillis() - current.startsAt.toMillis();
-    current.startsAt = start;
-    for (const check of timeline.steps) {
-      if (check.checkOf === current.id) check.startsAt = check.startsAt.plus(adjustment);
-    }
-    deadline = start;
-  }
+function occupiesCook(step: TimelineStep): boolean {
+  return step.kind === "active" || (step.kind === "check" && !step.checkOf);
 }
 
-function availableEnd(step: TimelineStep, reserved: TimelineStep[]): DateTime {
-  let end = endAt(step);
-  const duration = { minutes: step.durationMin };
-  const otherDishes = reserved.filter((other) => step.dishId !== other.dishId)
-    .sort((a, b) => byStart(b, a));
-  for (const other of otherDishes) {
-    if (other.startsAt < end && end.minus(duration) < endAt(other)) end = other.startsAt;
-  }
-  return end;
-}
-
-function resolveActiveCollisions(timelines: DishTimeline[]): void {
-  const turkeyRest = timelines.find(({ dish }) => dish.key === "roast_turkey")?.steps.at(-1);
-  const active = timelines.flatMap((timeline) => timeline.steps
-    .filter((step) => step.kind === "active" || (step.kind === "check" && !step.checkOf))
-    .map((step) => ({ timeline, step })));
-
-  for (let pass = 0; pass < 3; pass++) {
-    let moved = false;
-    active.sort((a, b) =>
-      Number(b.timeline.dish.key === "dodo") - Number(a.timeline.dish.key === "dodo")
-      || a.timeline.dish.finishBeforeEatMin - b.timeline.dish.finishBeforeEatMin
-      || byStart(b.step, a.step),
-    );
-    const reserved: TimelineStep[] = [];
-    for (const { step, timeline } of active) {
-      const deadline = availableEnd(step, reserved);
-      if (deadline < endAt(step)) {
-        if (turkeyRest && step.dishKey === "gravy" && deadline.minus({ minutes: step.durationMin }) < turkeyRest.startsAt) {
-          reserved.push(step);
-          continue;
+function availableShift(active: TimelineStep[], reserved: TimelineStep[]): number {
+  let shift = 0;
+  // Jump past the current conflicts, then look again at the entire dish chain.
+  // Moving a single step can leave the next step waiting on the counter.
+  for (;;) {
+    let extra = 0;
+    for (const step of active) {
+      const start = step.startsAt.toMillis() - shift;
+      const end = endAt(step).toMillis() - shift;
+      for (const other of reserved) {
+        if (start < endAt(other).toMillis() && other.startsAt.toMillis() < end) {
+          extra = Math.max(extra, end - other.startsAt.toMillis());
         }
-        moveEarlier(timeline, step, deadline);
-        moved = true;
       }
-      reserved.push(step);
     }
-    if (!moved) break;
+    if (extra === 0) return shift;
+    shift += extra;
   }
+}
 
-  for (const { step } of active) {
-    if (active.some(({ step: other }) => other.dishId !== step.dishId && overlaps(step, other))) {
-      step.conflict = true;
+function shiftEarlier(steps: TimelineStep[], by: number): void {
+  if (by > 0) {
+    for (const step of steps) step.startsAt = step.startsAt.minus(by);
+  }
+}
+
+function resolveActiveCollisions(dishes: PreparedDish[], eatAt: DateTime): TimelineStep[] {
+  const hasTurkey = dishes.some((dish) => dish.key === "roast_turkey");
+  const priority = (dish: PreparedDish) => dish.key === "dodo" ? 0 : hasTurkey && dish.key === "gravy" ? 2 : 1;
+  const orders: ((a: DishTimeline, b: DishTimeline) => number)[] = [
+    (a, b) => a.dish.finishBeforeEatMin - b.dish.finishBeforeEatMin,
+    (a, b) => (b.steps.findLast(occupiesCook)?.startsAt.toMillis() ?? 0)
+      - (a.steps.findLast(occupiesCook)?.startsAt.toMillis() ?? 0),
+    (a, b) => a.steps[0]!.startsAt.toMillis() - b.steps[0]!.startsAt.toMillis(),
+  ];
+  let best: { steps: TimelineStep[]; conflicts: number; longestHold: number; totalHold: number } | undefined;
+
+  for (const order of orders) {
+    const timelines = dishes.map((dish) => scheduleDish(dish, eatAt)).filter(({ steps }) => steps.length);
+    timelines.sort((a, b) => priority(a.dish) - priority(b.dish) || order(a, b));
+    const turkeyRest = timelines.find(({ dish }) => dish.key === "roast_turkey")?.steps.at(-1);
+    const reserved: TimelineStep[] = [];
+    let totalHold = 0;
+    let longestHold = 0;
+    for (const { dish, steps } of timelines) {
+      const active = steps.filter(occupiesCook);
+      const gravyRest = dish.key === "gravy" ? turkeyRest : undefined;
+      const restOffset = gravyRest
+        ? Math.max(0, endAt(steps.at(-1)!).toMillis() - endAt(gravyRest).toMillis())
+        : 0;
+      shiftEarlier(steps, restOffset);
+      let shift = availableShift(active, reserved);
+      if (gravyRest && steps[0]!.startsAt.minus(shift) < gravyRest.startsAt) shift = 0;
+      shiftEarlier(steps, shift);
+      reserved.push(...active);
+      totalHold += restOffset + shift;
+      longestHold = Math.max(longestHold, restOffset + shift);
+    }
+    for (const step of reserved) {
+      if (reserved.some((other) => other.dishId !== step.dishId && overlaps(step, other))) {
+        step.conflict = true;
+      }
+    }
+    const conflicts = reserved.filter((step) => step.conflict).length;
+    if (!best || conflicts < best.conflicts
+      || (conflicts === best.conflicts && (longestHold < best.longestHold
+        || (longestHold === best.longestHold && totalHold < best.totalHold)))) {
+      best = { steps: timelines.flatMap(({ steps }) => steps), conflicts, longestHold, totalHold };
     }
   }
+  return best?.steps.sort(byStart) ?? [];
 }
 
 export function reminderTime(startsAt: DateTime, quietHours: boolean): DateTime {
@@ -280,11 +294,7 @@ export function scheduleMenu(
   menu: ParsedMenu, requestedEatAt: DateTime, now: DateTime, { quietHours = true } = {},
 ): Schedule {
   const prepared = menu.items.map((item, index) => prepareDish(item, index, menu.defaultServings));
-  const build = (eatAt: DateTime) => {
-    const timelines = prepared.map((dish) => scheduleDish(dish, eatAt));
-    resolveActiveCollisions(timelines);
-    return timelines.flatMap((timeline) => timeline.steps).sort(byStart);
-  };
+  const build = (eatAt: DateTime) => resolveActiveCollisions(prepared, eatAt);
   const warnings = new Set<ScheduleWarning>();
   let eatAt = requestedEatAt;
   let timeline = build(eatAt);

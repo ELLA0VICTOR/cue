@@ -49,6 +49,12 @@ const clockTime = /\b(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)(?![a-z])|\b(\d{1,2})
 const dateHint = /\b(\d{4}-\d{2}-\d{2}|christmas(?: day)?|dec(?:ember)?\.?\s+25(?:th)?|tomorrow|today|tonight)\b/i;
 const clauseBoundary = /[,;!?\n]|\.(?!\d)|\band\b|&/i;
 const weightPattern = /\b(\d+(?:\.\d+)?)\s*[- ]?\s*(kg|kilograms?|lb|lbs|pounds?)\b/i;
+const partyPattern = /\b(?:for\s+(\d+)\s+(?:people|guests|adults)\b|(?:feeding|serves)\s+(\d+)\b)/i;
+
+function servingCount(value: string | undefined): number | null {
+  const count = Number(value);
+  return Number.isSafeInteger(count) && count > 0 ? count : null;
+}
 
 function parseClock(
   hourText: string | undefined, minuteText: string | undefined, meridiem: string | undefined,
@@ -117,6 +123,10 @@ export function readDishWeight(notes: string): DishWeight | undefined {
 export function parseMenuFallback(input: string, now: DateTime): ParsedMenu {
   const normalized = input.replace(/[‐‑–]/g, "-");
   const matches = [...normalized.matchAll(new RegExp(`\\b(?:${aliasPattern})\\b`, "gi"))];
+  const explicitParty = normalized.match(partyPattern);
+  const partyPrefix = normalized.slice(0, matches[0]?.index ?? 0).match(/\bfor\s+(\d+)\s*[:,]?\s*$/i);
+  let defaultServings = servingCount(explicitParty?.[1] ?? explicitParty?.[2] ?? partyPrefix?.[1]);
+  const bareCounts: number[] = [];
   const items: MenuItem[] = matches.map((match, index) => {
     const label = match[0];
     const dishKey = aliases.get(label.toLowerCase().replace(/[ -]+/g, " "))!;
@@ -128,24 +138,30 @@ export function parseMenuFallback(input: string, now: DateTime): ParsedMenu {
     const suffix = after
       .replace(/\b(?:eat(?:ing)?|dinner|serve|by|at|in)\b[\s\S]*/i, "")
       .split(clauseBoundary)[0] ?? "";
-    const statedServings = suffix.match(/^\s*(?:for|x|:|\()\s*(\d+)\b(?!\s*(?:kg|lbs?)\b)/i)?.[1]
-      ?? prefix.match(/\b(\d+)\s+(?:servings?|portions?)\s+of\s*$/i)?.[1];
-    const servings = Number(statedServings);
+    const afterDish = suffix.match(/^\s*(for\b|x|:|\()\s*(\d+)\b(?![.]\d|\s*(?:kg|kilograms?|lb|lbs|pounds?|people|guests|adults)\b)/i);
+    const servings = servingCount(afterDish?.[2]
+      ?? prefix.match(/\b(\d+)\s+(?:servings?|portions?)\s+of\s*$/i)?.[1]);
+    if (afterDish?.[1]?.toLowerCase() === "for" && servings !== null
+      && /^\s*for\s+\d+(?:\s+with\s*)?\s*$/i.test(suffix)) bareCounts.push(index);
     const weight = readDishWeight(suffix) ?? readDishWeight(prefix);
     const modifiers = [
       weight ? `${weight.value} ${weight.unit}` : null,
       ...(`${prefix} ${suffix}`.match(/\b(?:not frozen|already thawed|frozen|already marinated|store[- ]bought|hen)\b/gi) ?? []),
     ].filter(Boolean);
     return {
-      dishKey, label, servings: Number.isSafeInteger(servings) && servings > 0 ? servings : null,
+      dishKey, label, servings,
       notes: modifiers.length ? modifiers.join(", ").toLowerCase() : null,
       custom: null,
     };
   });
-  const partySize = Number(normalized.match(/\b(?:for|feeding|serves)\s+(\d+)\s+(?:people|guests|adults)\b/i)?.[1]);
+  if (defaultServings === null && items.length > 1 && bareCounts.length === 1) {
+    const dish = items[bareCounts[0]!]!;
+    defaultServings = dish.servings;
+    dish.servings = null;
+  }
   return {
     items,
     eatTime: parseEatTime(normalized, now),
-    defaultServings: Number.isSafeInteger(partySize) && partySize > 0 ? partySize : null,
+    defaultServings,
   };
 }
