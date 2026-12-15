@@ -2,6 +2,7 @@ import { setImmediate as drain } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import { webhookRoutes } from "../src/http/webhook.ts";
 import type { InboundPayload } from "../src/linq/inbound.ts";
+import { createTelemetry } from "../src/stats/telemetry.ts";
 import { hashHandle } from "../src/stats/users.ts";
 import { inbound, now, salt, secret, sender, sign } from "./fixtures/linq.ts";
 
@@ -86,5 +87,14 @@ describe("Linq webhook", () => {
     await drain();
     expect(test.telemetry).not.toHaveBeenCalled();
     expect([...test.stored.values()][0]).toMatchObject({ identity: { chatId: expect.stringMatching(/^dry-run:/), isTester: true } });
+  });
+
+  it("queues the incoming reply even when the external telemetry request fails", async () => {
+    const request = vi.fn<typeof fetch>().mockRejectedValue(new Error("upstream unavailable"));
+    const test = setup({ telemetry: createTelemetry({ projectId: "fixture", ingestKey: "fixture", request }) });
+    expect((await test.post(inbound())).status).toBe(200);
+    await drain();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(test.kick).toHaveBeenCalledTimes(1);
   });
 });

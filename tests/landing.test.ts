@@ -1,0 +1,63 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { landingRoutes } from "../src/http/landing.ts";
+import { createLeaderboard } from "../src/stats/leaderboard.ts";
+
+const assets = {
+  template: readFileSync("public/index.html", "utf8"), javascript: readFileSync("public/counters.js", "utf8"),
+  css: readFileSync("public/styles.css", "utf8"), openGraph: new Uint8Array(readFileSync("public/og.png")),
+  changelog: readFileSync("CHANGELOG.md", "utf8"),
+};
+
+function setup(overrides: Partial<Parameters<typeof landingRoutes>[0]> = {}) {
+  return landingRoutes({
+    assets, publicBaseUrl: "https://cue.example.test",
+    stats: async () => ({
+      realCooks: 2, plansCreated: 3, practiceRuns: 1, stepsTexted: 7, countries: 2,
+      sendsTotal: 11, contacts: 2, updatedAt: "2026-12-25T09:00:00.000Z",
+    }),
+    official: () => null, ...overrides,
+  });
+}
+
+describe("companion page", () => {
+  it("shows Number coming soon without sms links and serves the real stats and release notes", async () => {
+    const app = setup();
+    const root = await (await app.request("/")).text();
+    expect(root).toContain("Number coming soon");
+    expect(root).not.toContain("sms:");
+    expect(root).toContain("2 cooks · 3 dinners planned · 7 steps texted");
+    expect(root).toContain("https://cue.example.test/og.png");
+    expect(root).toContain("v1.0.0");
+    expect((await app.request("/og.png")).headers.get("content-type")).toBe("image/png");
+    expect(await (await app.request("/changelog")).text()).toContain("From tester feedback:");
+    expect(await (await app.request("/stats.json")).json()).toMatchObject({ sendsTotal: 11, countries: 2, official: null });
+  });
+
+  it("renders both inbound-first sms links and the official count when configured", async () => {
+    const phone = ["+1", "202", "555", "0147"].join("");
+    const app = setup({ phone, slug: "cue", official: () => ({
+      slug: "cue", real_users: 18, returning_users: 3, messages_count: 25,
+    }) });
+    const root = await (await app.request("/")).text();
+    expect(root).toContain(`sms:${phone}?&amp;body=START`);
+    expect(root).toContain(`sms:${phone}?&amp;body=DEMO`);
+    expect(root).toContain('src="https://app.merryshipmas.com/u.js" data-project="cue"');
+    expect(root).toContain("Official Merry Shipmas count: 18 real cooks");
+    expect(root).not.toContain("Number coming soon");
+  });
+});
+
+it("changes the cached leaderboard only when a valid snapshot comes back", async () => {
+  const request = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ projects: [{ slug: "cue", real_users: 2, returning_users: 1, messages_count: 11 }] }))
+    .mockRejectedValueOnce(new Error("timeout"))
+    .mockResolvedValueOnce(Response.json({ projects: [] }));
+  const leaderboard = createLeaderboard("cue", request);
+  await leaderboard.tick();
+  expect(leaderboard.get()?.real_users).toBe(2);
+  await leaderboard.tick();
+  expect(leaderboard.get()?.real_users).toBe(2);
+  await leaderboard.tick();
+  expect(leaderboard.get()).toBeNull();
+});
