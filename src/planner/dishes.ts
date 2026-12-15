@@ -20,6 +20,7 @@ export interface DishStep {
   scale?: Scale;
   ovenC?: number;
   rideAlong?: boolean;
+  practiceSecondary?: boolean;
   checkAt?: "midpoint" | "hourly" | "end";
   weightTiming?: { minutesPerPound: number; minutesPerKg?: number; extraMinutes?: number };
   variant?: { when: RegExp; minutes: number };
@@ -66,14 +67,14 @@ export const dishes = {
     [10, "active"],
     [35, "passive", { scale: { extraPerTen: 10 } }],
     [3, "check", { checkAt: "midpoint" }],
-    [10, "passive"],
+    [10, "passive", { practiceSecondary: true }],
   ]),
   fried_rice: dish("fried_rice", ["nigerian fried rice", "fried rice"], 10, [
     [15, "passive"], [25, "active"], [15, "active"], [8, "active", { scale: { batchSize: 8 } }],
   ]),
   moi_moi: dish("moi_moi", ["moi moi", "moin moin", "moimoi", "moinmoin", "bean pudding"], 10, [
     [90, "passive"], [40, "active"], [15, "active"], [10, "active"], [20, "active"],
-    [55, "passive"], [10, "passive"],
+    [55, "passive"], [10, "passive", { practiceSecondary: true }],
   ]),
   chicken_nigerian: dish("chicken_nigerian", [
     "nigerian chicken", "fried chicken", "grilled chicken", "boiled chicken", "chicken", "hen",
@@ -93,10 +94,10 @@ export const dishes = {
     [5, "active", { scale: { batchSize: 6, servingsPerUnit: 2 } }],
   ]),
   nigerian_salad: dish("nigerian_salad", ["nigerian salad", "salad"], 0, [
-    [25, "active"], [30, "passive"], [5, "active"],
+    [25, "active"], [30, "passive", { practiceSecondary: true }], [5, "active"],
   ]),
   coleslaw: dish("coleslaw", ["coleslaw", "cole slaw"], 0, [
-    [25, "active"], [30, "passive"], [5, "active"],
+    [25, "active"], [30, "passive", { practiceSecondary: true }], [5, "active"],
   ]),
   egusi_soup: dish("egusi_soup", ["egusi soup", "egusi"], 0, [
     [40, "passive"], [15, "active"], [20, "passive"], [5, "active"],

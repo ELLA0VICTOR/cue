@@ -20,6 +20,7 @@ export interface ScheduledStep {
   status: StepStatus;
   dependsOn: string[];
   rideAlong: boolean;
+  practiceSecondary?: boolean;
   batchCount: number;
   ovenC?: number;
   conflict?: boolean;
@@ -131,6 +132,7 @@ function scheduleDish(dish: PreparedDish, eatAt: DateTime): DishTimeline {
     id: "", dishId: dish.id, dishKey: dish.key, dishLabel: dish.label, seq: 0,
     text: step.text, startsAt: cursor, durationMin: step.durationMin, kind: step.kind,
     status: "pending", dependsOn: [], rideAlong: step.rideAlong ?? false,
+    practiceSecondary: step.practiceSecondary,
     batchCount: step.batchCount, ovenC: step.ovenC,
   });
 

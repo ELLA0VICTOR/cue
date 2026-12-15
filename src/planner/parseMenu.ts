@@ -16,8 +16,8 @@ const menuItemSchema = z.object({
     })).min(1),
     finishBeforeEatMin: z.int().nonnegative(),
   }).nullable(),
-}).refine(({ dishKey, custom }) =>
-  dishKey === "custom" ? custom !== null : isDishKey(dishKey) && custom === null,
+}).refine(({ dishKey, custom, label }) =>
+  dishKey === "custom" ? custom !== null && !resolveDishAlias(label) : isDishKey(dishKey) && custom === null,
   { path: ["dishKey"], message: "Use a library key or supply steps for a custom dish" },
 );
 
@@ -42,6 +42,10 @@ const aliases = new Map(Object.values(dishes).flatMap(({ key, aliases }) =>
 ));
 const aliasPattern = [...aliases.keys()].sort((a, b) => b.length - a.length)
   .map((alias) => alias.replace(/ /g, "[ \\-]+")).join("|");
+
+function resolveDishAlias(label: string) {
+  return aliases.get(label.trim().toLowerCase().replace(/[ ‐‑–-]+/g, " "));
+}
 
 const relativeTime = /\b(?:eat(?:ing)?\s+|dinner\s+)?in\s+(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/i;
 const markedTime = /\b(?:eat(?:ing)?\s+(?:at\s+)?|dinner(?:\s+is)?\s+at\s+|serv(?:e|ing)\s+at\s+|ready\s+(?:at|by)\s+|by\s+|at\s+)(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)?(?![\d:])/gi;
@@ -129,7 +133,7 @@ export function parseMenuFallback(input: string, now: DateTime): ParsedMenu {
   const bareCounts: number[] = [];
   const items: MenuItem[] = matches.map((match, index) => {
     const label = match[0];
-    const dishKey = aliases.get(label.toLowerCase().replace(/[ -]+/g, " "))!;
+    const dishKey = resolveDishAlias(label)!;
     const previous = matches[index - 1];
     const next = matches[index + 1];
     const before = normalized.slice(previous ? previous.index + previous[0].length : 0, match.index);
