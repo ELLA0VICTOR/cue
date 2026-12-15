@@ -1,7 +1,11 @@
 import {
-  boolean, date, index, integer, numeric, pgTable, text, timestamp, uuid,
+  boolean, date, index, integer, jsonb, numeric, pgTable, text, timestamp, uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { DishWeight } from "../planner/dishes.ts";
+import type { ScheduleWarning } from "../planner/schedule.ts";
+import type { ParsedMenu } from "../planner/parseMenu.ts";
+import type { Contact, NoticeDraft } from "../engine/model.ts";
 
 const timestampWithZone = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -16,6 +20,10 @@ export const users = pgTable("users", {
     enum: ["NEW", "ASK_TZ", "IDLE", "AWAIT_MENU", "AWAIT_CONFIRM", "COOKING", "PRACTICE", "DONE"],
   }).notNull().default("NEW"),
   countryCode: text("country_code"),
+  clock: text("clock_style", { enum: ["12h", "24h"] }),
+  zoneKnown: boolean("zone_known"),
+  city: text("city"),
+  draft: jsonb("draft").$type<Contact["draft"]>(),
   isTester: boolean("is_tester").notNull().default(false),
   createdAt: timestampWithZone("created_at").notNull().defaultNow(),
   lastSeenAt: timestampWithZone("last_seen_at").notNull().defaultNow(),
@@ -32,6 +40,15 @@ export const plans = pgTable("plans", {
   }).notNull().default("draft"),
   joinCode: text("join_code").unique(),
   menuRaw: text("menu_raw").notNull(),
+  details: jsonb("details").$type<{
+    zone: string;
+    requestedEatAt: string;
+    quietHours: boolean;
+    tooSoon?: boolean;
+    warnings: ScheduleWarning[];
+    menu?: ParsedMenu;
+    practice?: { startedAt: string; planOrigin: string };
+  }>(),
   createdAt: timestampWithZone("created_at").notNull().defaultNow(),
 }, (table) => [index("plans_owner_idx").on(table.ownerUserId)]);
 
@@ -41,6 +58,9 @@ export const planDishes = pgTable("plan_dishes", {
   dishKey: text("dish_key").notNull(),
   label: text("label").notNull(),
   servings: integer("servings").notNull(),
+  details: jsonb("details").$type<{
+    assumedServings: boolean; assumedWeight?: DishWeight; estimated: boolean;
+  }>(),
   assigneeUserId: uuid("assignee_user_id").references(() => users.id, { onDelete: "set null" }),
 }, (table) => [index("plan_dishes_plan_idx").on(table.planId)]);
 
@@ -55,14 +75,21 @@ export const steps = pgTable("steps", {
   kind: text("kind", { enum: ["active", "passive", "check"] }).notNull(),
   status: text("status", { enum: ["pending", "sent", "done", "skipped"] }).notNull().default("pending"),
   dependsOn: uuid("depends_on").array().notNull().default(sql`'{}'::uuid[]`),
+  details: jsonb("details").$type<{
+    rideAlong: boolean; batchCount: number; ovenC?: number; conflict?: boolean; practiceSecondary?: boolean;
+  }>(),
 }, (table) => [index("steps_plan_start_idx").on(table.planId, table.startsAt)]);
 
 export const outbox = pgTable("outbox", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
   planId: uuid("plan_id").references(() => plans.id, { onDelete: "cascade" }),
   sendAt: timestampWithZone("send_at").notNull(),
   body: text("body").notNull(),
+  chatId: text("chat_id"),
+  kind: text("kind", { enum: ["reply", "step", "complete"] }),
+  service: text("service", { enum: ["iMessage", "SMS", "RCS"] }),
+  details: jsonb("details").$type<Pick<NoticeDraft, "practice" | "optionalSuffix">>(),
   stepIds: uuid("step_ids").array().notNull().default(sql`'{}'::uuid[]`),
   status: text("status", {
     enum: ["pending", "sending", "sent", "failed", "cancelled"],
@@ -70,10 +97,14 @@ export const outbox = pgTable("outbox", {
   attempts: integer("attempts").notNull().default(0),
   linqMessageId: text("linq_message_id"),
   lastError: text("last_error"),
+  claimedAt: timestampWithZone("claimed_at"),
+  sentAt: timestampWithZone("sent_at"),
+  nudged: boolean("nudged").notNull().default(false),
 }, (table) => [
   index("outbox_due_idx").on(table.sendAt).where(sql`${table.status} = 'pending'`),
   index("outbox_user_idx").on(table.userId),
   index("outbox_plan_idx").on(table.planId),
+  index("outbox_chat_sent_idx").on(table.chatId, table.sentAt).where(sql`${table.status} = 'sent'`),
 ]);
 
 export const inboundEvents = pgTable("inbound_events", {
