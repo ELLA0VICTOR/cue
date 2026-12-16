@@ -32,21 +32,23 @@ export interface OvenTimelineEntry {
 
 export interface OvenUnresolved {
   dishKeys: string[];
-  reason: string;
-  suggestedFix: string;
+  suggestedFix: "second-oven-or-stovetop";
 }
+
+export type OvenNote =
+  | { kind: "moved"; dishKey: string; minutes: number }
+  | { kind: "temperature"; at: number; tempC: number; dishKeys: string[] };
 
 export interface OvenPlanResult {
   steps: OvenStep[];
   ovenTimeline: OvenTimelineEntry[];
-  notes: string[];
+  notes: OvenNote[];
   unresolved: OvenUnresolved[];
 }
 
 type PlacedStep = OvenStep & { originalStart: number };
 
 const EPSILON = 1e-9;
-
 
 function chainFor(steps: OvenStep[], dishKey: string): OvenStep[] {
   return steps
@@ -58,21 +60,24 @@ function shiftedChain(chain: OvenStep[], shift: number): PlacedStep[] {
   return chain.map((step) => ({ ...step, start: step.start + shift, originalStart: step.start }));
 }
 
-function overlaps(a: PlacedStep, b: PlacedStep, slots: number): boolean {
-  if (!a.oven || !b.oven) return false;
-  if (a.start >= b.start + b.duration - EPSILON || b.start >= a.start + a.duration - EPSILON) return false;
-  return a.oven.slots + b.oven.slots > slots;
-}
-
 function chainFits(chain: PlacedStep[], placed: PlacedStep[], oven: OvenConfig): boolean {
   for (let i = 1; i < chain.length; i += 1) {
-    const previous = chain[i - 1];
-    const current = chain[i];
+    const previous = chain[i - 1]!;
+    const current = chain[i]!;
     const originalGap = current.originalStart - (previous.originalStart + previous.duration);
     if (current.start < previous.start + previous.duration + originalGap - EPSILON) return false;
   }
-  for (const candidate of chain) {
-    for (const existing of placed) if (overlaps(candidate, existing, oven.slots)) return false;
+  const steps = [...placed, ...chain].sort(byStart);
+  for (const [index, step] of steps.entries()) {
+    const active = steps.slice(0, index).filter((other) => other.start + other.duration > step.start + EPSILON);
+    if (step.oven!.slots + active.reduce((slots, other) => slots + other.oven!.slots, 0) > oven.slots) return false;
+    if (active.some((other) => other.oven!.tempC !== step.oven!.tempC)) return false;
+    for (const previous of steps.slice(0, index)) {
+      const change = step.oven!.tempC - previous.oven!.tempC;
+      const rate = change > 0 ? oven.heatUpMinPer10C : oven.coolDownMinPer10C;
+      const gap = step.start - previous.start - previous.duration;
+      if (change && gap < Math.ceil(Math.abs(change) * rate / 10) - EPSILON) return false;
+    }
   }
   return true;
 }
@@ -81,19 +86,28 @@ function byStart(a: PlacedStep, b: PlacedStep): number {
   return a.start - b.start || a.dishKey.localeCompare(b.dishKey) || a.id.localeCompare(b.id);
 }
 
-function buildTimeline(placed: PlacedStep[]): OvenTimelineEntry[] {
-  const sorted = [...placed].sort(byStart);
+export function buildOvenTimeline(placed: OvenStep[]): OvenTimelineEntry[] {
+  const steps = placed.filter((step) => step.oven && step.duration > 0);
+  const keys = [...new Set(steps.map((step) => step.oven!.tempC))];
   const entries: OvenTimelineEntry[] = [];
-  for (const step of sorted) {
-    const last = entries[entries.length - 1];
-    if (last && last.tempC === step.oven!.tempC && Math.abs(last.to - step.start) < EPSILON) {
-      last.to = Math.max(last.to, step.start + step.duration);
-      if (!last.dishKeys.includes(step.dishKey)) last.dishKeys.push(step.dishKey);
-    } else {
-      entries.push({ from: step.start, to: step.start + step.duration, tempC: step.oven!.tempC, dishKeys: [step.dishKey] });
+  for (const tempC of keys) {
+    const atTemp = steps.filter((step) => step.oven!.tempC === tempC);
+    const boundaries = [...new Set(atTemp.flatMap((step) => [step.start, step.start + step.duration]))].sort((a, b) => a - b);
+    let previous: OvenTimelineEntry | undefined;
+    for (let i = 1; i < boundaries.length; i++) {
+      const from = boundaries[i - 1]!;
+      const to = boundaries[i]!;
+      const dishKeys = [...new Set(atTemp.filter((step) => step.start <= from && step.start + step.duration >= to)
+        .map((step) => step.dishKey))].sort();
+      if (!dishKeys.length) continue;
+      if (previous?.to === from && previous.dishKeys.join() === dishKeys.join()) previous.to = to;
+      else {
+        previous = { from, to, tempC, dishKeys };
+        entries.push(previous);
+      }
     }
   }
-  return entries.map((entry) => ({ ...entry, dishKeys: [...entry.dishKeys].sort() }));
+  return entries.sort((a, b) => a.from - b.from || a.tempC - b.tempC);
 }
 
 /** Plans oven use without mutating the caller's steps, dishes, or oven config. */
@@ -109,13 +123,15 @@ export function ovenPlan(inputSteps: OvenStep[], dishes: Dish[], oven: OvenConfi
   const dishByKey = new Map(dishes.map((dish) => [dish.dishKey, dish]));
   const placed: PlacedStep[] = [];
   const unresolved: OvenUnresolved[] = [];
-  const notes: string[] = [];
+  const notes: OvenNote[] = [];
 
-  // Stable ordering makes the planner deterministic and gives earlier source order priority.
+  // Place dishes that must finish hot first. Fit dishes that can hold into the remaining time.
   const keys = ovenDishKeys.sort((a, b) => {
     const aStart = chainFor(steps, a)[0]?.start ?? 0;
     const bStart = chainFor(steps, b)[0]?.start ?? 0;
-    return aStart - bStart || a.localeCompare(b);
+    const aHolds = Number(Boolean(dishByKey.get(a)?.canHoldWarm));
+    const bHolds = Number(Boolean(dishByKey.get(b)?.canHoldWarm));
+    return aHolds - bHolds || (aHolds ? bStart - aStart : aStart - bStart) || a.localeCompare(b);
   });
 
   for (const dishKey of keys) {
@@ -140,31 +156,24 @@ export function ovenPlan(inputSteps: OvenStep[], dishes: Dish[], oven: OvenConfi
     if (!chosen) {
       unresolved.push({
         dishKeys: [dishKey],
-        reason: `The ${dishKey} oven steps overlap another dish or cannot meet its finish time.`,
-        suggestedFix: dish.canHoldWarm ? "move dinner 25 min later" : "finish the dish on the stovetop",
+        suggestedFix: "second-oven-or-stovetop",
       });
       // Keep the requested schedule visible, while marking the conflict rather than shortening it.
       chosen = shiftedChain(chain, 0);
     }
     placed.push(...chosen);
-    const moved = chosen.some((step) => Math.abs(step.start - step.originalStart) > EPSILON);
-    if (moved) notes.push(`${dishKey} is scheduled earlier so it can hold warm until dinner.`);
-  }
-
-  // Add transition notes and a useful rest-window note when a later dish starts after a passive gap.
-  const timeline = buildTimeline(placed);
-  for (let i = 1; i < timeline.length; i += 1) {
-    const previous = timeline[i - 1];
-    const current = timeline[i];
-    if (current.from > previous.to + EPSILON) {
-      notes.push(`Oven changes from ${previous.tempC}°C to ${current.tempC}°C before ${current.dishKeys.join(" and ")}.`);
+    const first = chosen[0]!;
+    if (first.start !== first.originalStart) {
+      notes.push({ kind: "moved", dishKey, minutes: first.originalStart - first.start });
     }
   }
-  for (const entry of timeline) {
-    const preceding = timeline.find((other) => other.to <= entry.from + EPSILON && other !== entry);
-    if (preceding && preceding.dishKeys.some((key) => key !== entry.dishKeys[0])) {
-      notes.push(`${entry.dishKeys.join(" and ")} go in while the earlier dish rests.`);
-      break;
+
+  const timeline = buildOvenTimeline(placed);
+  for (let i = 1; i < timeline.length; i += 1) {
+    const previous = timeline[i - 1]!;
+    const current = timeline[i]!;
+    if (previous.tempC !== current.tempC && previous.to <= current.from) {
+      notes.push({ kind: "temperature", at: previous.to, tempC: current.tempC, dishKeys: current.dishKeys });
     }
   }
 

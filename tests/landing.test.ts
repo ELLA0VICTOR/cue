@@ -88,6 +88,22 @@ describe("companion page", () => {
     expect(root).toContain("2.89");
     expect((await (await app.request("/stats.json")).json()).luxorPlanner).toEqual({ ...luxorRun, source: "live" });
   });
+
+  it("opens the turkey oven timeline from web practice and renders the Cue plan reply", async () => {
+    const app = setup();
+    const root = await (await app.request("/")).text();
+    expect(root).toContain('action="/practice/plan"');
+    expect(root).toContain('data-practice-action="LATE 20"');
+    const response = await app.request("/practice/plan?menu=" +
+      encodeURIComponent("roast turkey 6kg, roast potatoes, mac and cheese, eat at 7 PM"));
+    expect(response.status).toBe(200);
+    const page = await response.text();
+    expect(page).toMatch(/data-oven-timeline[^>]*>[\s\S]*165°C · Roast turkey[\s\S]*180°C · Mac and cheese[\s\S]*220°C · Roast potatoes/);
+    expect(page).toContain("set the oven to 180°C for mac and cheese");
+    expect(page).toContain("set the oven to 220°C for roast potatoes");
+    expect((await app.request("/practice/plan")).status).toBe(200);
+    expect((await app.request("/practice/plan?menu=turkey")).status).toBe(422);
+  });
 });
 
 it("changes the cached leaderboard only when a valid snapshot comes back", async () => {

@@ -1,5 +1,6 @@
 import type { DateTime } from "luxon";
 import { parseEatTime, parseMenuFallback, resolveEatTime } from "../../planner/parseMenu.ts";
+import { withOvenPlan } from "../../planner/ovenSchedule.ts";
 import type { ParsedMenu } from "../../planner/parseMenu.ts";
 import { scheduleMenu } from "../../planner/schedule.ts";
 import type { Schedule, ScheduleBuilder } from "../../planner/schedule.ts";
@@ -31,7 +32,7 @@ export async function planDinner(
 ): Promise<Dinner | null> {
   const eatAt = requested ?? (menu.eatTime ? resolveEatTime(menu.eatTime, now, contact.tz) : null);
   if (!eatAt?.isValid || !menu.items.length) return null;
-  const schedule = assignIds(await build(menu, eatAt, now, { quietHours: mode === "real" }));
+  const schedule = assignIds(withOvenPlan(await build(menu, eatAt, now, { quietHours: mode === "real" }), now));
   return {
     id: crypto.randomUUID(), menuRaw: text, menu, mode, schedule, createdAt: now,
     status: mode === "practice" ? "cooking" : "draft",

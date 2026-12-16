@@ -26,3 +26,12 @@
 .web-chat-actions .btn{font-size:14px;min-height:44px;padding:0 15px;background:var(--pine);color:var(--cream)}
 .web-chat-actions .btn:focus-visible{outline-color:var(--pine)}
 .web-chat-actions .btn:disabled,.timeline-actions .btn:disabled{opacity:.52;cursor:default;transform:none}
+.oven-practice-form{display:grid;justify-items:start;gap:10px;margin:24px 0;max-width:38em}
+.oven-practice-form label{font-weight:700}
+.oven-practice-form input{width:100%;padding:12px;border:2px solid var(--coal);border-radius:10px;background:var(--cream);color:var(--coal);font:inherit}
+.oven-practice-form :focus-visible{outline-color:var(--coal)}
+.oven-practice h1{font-size:clamp(32px,6vw,56px);margin:22px 0 10px}
+.oven-practice .in{align-items:start}
+.oven-practice .ck.big{grid-column:auto}
+.oven-practice ol{margin:0;padding-left:24px}
+.oven-practice li{margin-bottom:12px}

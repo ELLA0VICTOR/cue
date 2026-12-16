@@ -73,7 +73,7 @@ async function readPlan(tx: Transaction, row: PlanRow, contact: Contact): Promis
     eatAt, requestedEatAt, quietHours, tooSoon: row.details?.tooSoon ?? (eatAt > requestedEatAt),
     startsAt: scheduledSteps.find((step) => step.status !== "skipped")?.startsAt ?? eatAt,
     dishes: scheduledDishes, steps: scheduledSteps,
-    overnightSteps: overnightSteps(scheduledSteps, eatAt), warnings: row.details?.warnings ?? [],
+    overnightSteps: overnightSteps(scheduledSteps, eatAt), warnings: row.details?.warnings ?? [], oven: row.details?.oven,
   };
   const practice = row.details?.practice;
   return {
@@ -106,7 +106,7 @@ async function savePlan(tx: Transaction, dinner: Dinner, contact: Contact, previ
   const { schedule, practice } = dinner;
   const details = {
     zone: schedule.eatAt.zoneName ?? "UTC", requestedEatAt: schedule.requestedEatAt.toISO()!,
-    quietHours: schedule.quietHours, tooSoon: schedule.tooSoon, warnings: schedule.warnings, menu: dinner.menu,
+    quietHours: schedule.quietHours, tooSoon: schedule.tooSoon, warnings: schedule.warnings, oven: schedule.oven, menu: dinner.menu,
     dryRun: contact.chatId.startsWith(DRY_RUN_CHAT_PREFIX),
     practice: practice ? { startedAt: practice.startedAt.toISO()!, planOrigin: practice.planOrigin.toISO()! } : undefined,
   };

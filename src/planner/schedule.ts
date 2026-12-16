@@ -3,6 +3,7 @@ import { dishes, isDishKey } from "./dishes.ts";
 import type { DishStep, DishWeight, StepKind } from "./dishes.ts";
 import { readDishWeight } from "./parseMenu.ts";
 import type { MenuItem, ParsedMenu } from "./parseMenu.ts";
+import type { OvenPlanResult } from "./ovenPlan.ts";
 
 export type StepStatus = "pending" | "sent" | "done" | "skipped";
 
@@ -51,6 +52,7 @@ export interface Schedule {
   steps: ScheduledStep[];
   overnightSteps: ScheduledStep[];
   warnings: ScheduleWarning[];
+  oven?: Pick<OvenPlanResult, "ovenTimeline" | "notes" | "unresolved">;
 }
 
 export type ScheduleBuilder = (

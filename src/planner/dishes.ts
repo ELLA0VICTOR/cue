@@ -117,7 +117,7 @@ export const dishes = {
   roast_turkey: dish("roast_turkey", ["roasted turkey", "roast turkey", "whole turkey", "turkey"], 0, [
     [45, "passive"], [15, "passive", { ovenC: 165 }],
     [0, "passive", { ovenC: 165, weightTiming: { minutesPerPound: 13, minutesPerKg: 29 } }],
-    [5, "check", { checkAt: "hourly" }], [5, "check", { checkAt: "end" }],
+    [5, "check", { checkAt: "hourly" }], [5, "check", { checkAt: "end", ovenC: 165 }],
     [40, "passive"],
   ], { defaultWeight: { value: 6, unit: "kg" }, fridgeThaw: { text: dishCopy.roast_turkey.steps[6], kgPerDay: 2 } }),
   roast_chicken: dish("roast_chicken", ["roasted chicken", "roast chicken", "whole chicken"], 0, [
@@ -126,6 +126,9 @@ export const dishes = {
   ], { defaultWeight: { value: 4, unit: "lb" } }),
   roast_potatoes: dish("roast_potatoes", ["roasted potatoes", "roast potatoes", "roasties"], 0, [
     [20, "active"], [10, "passive"], [5, "active"], [50, "passive", { ovenC: 220 }],
+  ]),
+  baked_mac: dish("baked_mac", ["baked mac and cheese", "mac and cheese", "mac & cheese", "macaroni and cheese"], 0, [
+    [30, "passive", { ovenC: 180 }],
   ]),
   mashed_potatoes: dish("mashed_potatoes", ["mashed potatoes", "potato mash", "mash"], 10, [
     [20, "active"], [20, "passive"], [10, "active"],

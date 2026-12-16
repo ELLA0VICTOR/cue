@@ -25,10 +25,13 @@ export function shiftSchedule(plan: Schedule, minutes = 15): Schedule {
 }
 
 export function skipDish(plan: Schedule, dish: string): Schedule {
+  const skippingOven = plan.steps.some((step) => step.status === "pending" && step.ovenC !== undefined
+    && (step.dishId === dish || step.dishKey === dish));
   const steps = plan.steps.map((step): ScheduledStep =>
     step.status === "pending" && (step.dishId === dish || step.dishKey === dish)
       ? { ...step, status: "skipped" }
       : step,
   );
-  return updateSchedule(plan, steps, plan.eatAt);
+  const schedule = updateSchedule(plan, steps, plan.eatAt);
+  return skippingOven ? { ...schedule, oven: undefined } : schedule;
 }

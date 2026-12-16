@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ovenPlan, type Dish, type OvenConfig, type OvenStep } from "./ovenPlan";
+import { ovenPlan, type Dish, type OvenConfig, type OvenStep } from "./ovenPlan.ts";
 
 const oven: OvenConfig = { slots: 2, heatUpMinPer10C: 2, coolDownMinPer10C: 4 };
 const step = (value: OvenStep): OvenStep => value;
@@ -56,7 +56,7 @@ describe("Fixture C — impossible capacity", () => {
     const dishes: Dish[] = steps.map(({ dishKey }) => ({ dishKey, finishBeforeEat: 0, maxHoldWarm: 0, canHoldWarm: false }));
     const result = ovenPlan(steps, dishes, oven);
     expect(result.unresolved.length).toBeGreaterThan(0);
-    expect(result.unresolved[0].suggestedFix).toMatch(/dinner|stovetop/);
+    expect(result.unresolved[0]?.suggestedFix).toMatch(/dinner|stovetop/);
   });
 });
 

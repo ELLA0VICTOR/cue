@@ -2,12 +2,19 @@ import { readFile } from "node:fs/promises";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { jsx } from "hono/jsx";
+import { DateTime } from "luxon";
+import { z } from "zod";
 import { BRAND } from "../config.ts";
+import { ovenCopy } from "../engine/copy.ts";
 import type { LuxorPlanRun } from "../luxor/planner.ts";
 import { verifiedLuxorPlan } from "../luxor/verification.ts";
+import { withOvenPlan } from "../planner/ovenSchedule.ts";
+import { parseMenuFallback, readDishWeight, resolveEatTime } from "../planner/parseMenu.ts";
+import { scheduleMenu } from "../planner/schedule.ts";
 import type { OfficialCount } from "../stats/leaderboard.ts";
 import { Changelog, readReleases } from "../web/components/Changelog.tsx";
 import { content } from "../web/content.ts";
+import { OvenPractice } from "../web/components/OvenPractice.tsx";
 import { Layout } from "../web/layout.tsx";
 import { Page } from "../web/page.tsx";
 
@@ -81,6 +88,24 @@ export function landingRoutes(options: {
     } catch {
       return context.json({ error: "stats_unavailable" }, 503);
     }
+  });
+
+  app.get("/practice/plan", (context) => {
+    const raw = context.req.query("menu") ?? ovenCopy.sample;
+    const menu = z.string().trim().min(1).max(240).safeParse(raw);
+    const now = DateTime.fromISO("2026-12-25T09:00", { zone: "Africa/Lagos" });
+    const parsed = menu.success ? parseMenuFallback(menu.data, now) : null;
+    const valid = parsed && parsed.items.length > 0 && parsed.items.length <= 8
+      && (parsed.defaultServings ?? 1) <= 1000 && parsed.items.every((item) =>
+        (item.servings ?? 1) <= 1000 && (readDishWeight(item.notes ?? item.label)?.value ?? 0) <= 45);
+    const eatAt = valid && parsed.eatTime ? resolveEatTime(parsed.eatTime, now, "Africa/Lagos") : null;
+    const schedule = parsed && eatAt?.isValid ? withOvenPlan(scheduleMenu(parsed, eatAt, now, { quietHours: false }), now) : null;
+    const page = jsx(Layout, {
+      origin: origin(context.req.url), slug,
+      title: `${ovenCopy.heading} · ${BRAND.name}`,
+      children: jsx(OvenPractice, { menu: raw.slice(0, 240), plan: schedule }),
+    });
+    return context.html(`<!doctype html>${page}`, schedule ? 200 : 422);
   });
 
   app.get("/changelog", (context) => {

@@ -193,6 +193,10 @@ export const dishCopy = {
       "Roast at 220°C / 425°F",
     ],
   },
+  baked_mac: {
+    label: "Mac and cheese",
+    steps: ["Bake the assembled mac and cheese at 180°C"],
+  },
   mashed_potatoes: {
     label: "Mashed potatoes",
     steps: [
@@ -223,6 +227,24 @@ export const plannerCopy = {
   thawTooSoon: "There isn't enough time to thaw the turkey in the fridge. Check cold-water thawing guidance or choose a different plan.",
   estimate: "(my estimate)",
 } as const;
+
+export const ovenCopy = {
+  heading: "Oven timeline",
+  practiceLabel: "Try a dinner in the oven planner",
+  sample: "roast turkey 6kg, roast potatoes, ready-to-bake mac and cheese, eat at 7 PM",
+  submit: "Build practice plan",
+  sampleClock: "This practice uses 9:00 AM on Christmas Day in Lagos.",
+  back: "Back to web practice",
+  invalid: "Type a dish Cue knows and a dinner time, like “roast turkey and roast potatoes, eat at 7 PM”.",
+  noOven: "This plan has no oven timeline.",
+  preview: "Sample text from Cue",
+  original: "Original oven times. The oven clash is still open.",
+  fix: { "second-oven-or-stovetop": "Use a second oven or swap an oven side for a stovetop dish." },
+  clash: (dishes: string) => `Oven clash for ${dishes}. The original times are still shown.`,
+  change: (time: string, temp: number, dishes: string) => `At ${time}, set the oven to ${temp}°C for ${dishes.toLowerCase()}.`,
+  hold: (dishes: string) => `Keep ${dishes} hot at 60°C / 140°F or above until dinner.`,
+  range: (from: string, to: string, temp: number, dishes: string) => `${from}–${to} · ${temp}°C · ${dishes}`,
+};
 
 export type ClockStyle = "12h" | "24h";
 
@@ -342,11 +364,26 @@ export function planReply(plan: Schedule, style: ClockStyle, city?: string): str
     ...(assumptions.length ? [`I assumed ${assumptions.join(" and ")}. Reply to change.`] : []),
     ...new Set(notes),
     ...new Set(plan.dishes.flatMap((dish) => dish.safety ? [dish.safety] : [])),
-    ...plan.warnings.filter((warning) => warning !== "activeCollision").map((warning) => plannerCopy[warning]),
+    ...plan.warnings.filter((warning) => warning !== "activeCollision" && !(warning === "ovenCollision" && plan.oven))
+      .map((warning) => plannerCopy[warning]),
+    ...ovenNotes(plan, style),
     "",
     `${plan.steps.length} steps. I'll text each one when it's due.`,
     plan.tooSoon ? "Reply OK to move dinner to this time, or name a new time." : "Reply OK to start, or tell me what to change.",
   ].join("\n");
+}
+
+function ovenNotes(plan: Schedule, style: ClockStyle): string[] {
+  if (!plan.oven) return [];
+  if (plan.oven.unresolved.length) {
+    const affected = [...new Set(plan.oven.unresolved.flatMap(({ dishKeys }) => dishKeys))];
+    return [ovenCopy.clash(affected.join(" and ")), ovenCopy.fix[plan.oven.unresolved[0]!.suggestedFix]];
+  }
+  const heat = plan.oven.notes.flatMap((note) => note.kind === "temperature"
+    ? [ovenCopy.change(formatClock(plan.eatAt.plus({ minutes: note.at }), style), note.tempC, note.dishKeys.join(" and "))]
+    : []);
+  const moved = plan.oven.notes.flatMap((note) => note.kind === "moved" ? [note.dishKey.toLowerCase()] : []);
+  return [...(heat.length ? [heat.join(" ")] : []), ...(moved.length ? [ovenCopy.hold(moved.join(" and "))] : [])];
 }
 
 export function remainingPlan(steps: ScheduledStep[], style: ClockStyle): string {

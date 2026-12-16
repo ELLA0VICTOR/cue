@@ -3,7 +3,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import type { DishWeight } from "../planner/dishes.ts";
-import type { ScheduleWarning } from "../planner/schedule.ts";
+import type { Schedule, ScheduleWarning } from "../planner/schedule.ts";
 import type { ParsedMenu } from "../planner/parseMenu.ts";
 import type { Contact, NoticeDraft } from "../engine/model.ts";
 import type { InboundPayload } from "../linq/inbound.ts";
@@ -48,6 +48,7 @@ export const plans = pgTable("plans", {
     tooSoon?: boolean;
     dryRun?: boolean;
     warnings: ScheduleWarning[];
+    oven?: Schedule["oven"];
     menu?: ParsedMenu;
     practice?: { startedAt: string; planOrigin: string };
   }>(),

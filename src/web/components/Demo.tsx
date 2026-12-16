@@ -1,6 +1,7 @@
 import { webPracticeCopy } from "../../engine/copy.ts";
 import { content } from "../content.ts";
 import { Bubble } from "./Bubble.tsx";
+import { OvenPracticeForm } from "./OvenPractice.tsx";
 
 export function Demo() {
   const d = content.demo;
@@ -12,6 +13,7 @@ export function Demo() {
           <p class="lead">{d.lead}</p>
           <p class="instructions">{webPracticeCopy.instructions}</p>
           <a class="practice-timeline" href="#plan">{webPracticeCopy.timeline}</a>
+          <OvenPracticeForm />
           <noscript><p>{webPracticeCopy.script}</p></noscript>
           <p hidden role="alert" data-practice-error>{webPracticeCopy.unavailable}</p>
         </div>

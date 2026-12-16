@@ -2,6 +2,12 @@
 
 Cue schedules a Christmas dinner over iMessage. The Node 22 service hosts the companion page, receives Linq webhooks, and runs the reminder outbox. PostgreSQL keeps the schedule and queued work across restarts.
 
+## Built with Shelled
+
+Shelled supplied [the oven planner](src/planner/ovenPlan.ts) and [its original tests](src/planner/ovenPlan.test.ts) in [commit `a40af3a`](https://github.com/ELLA0VICTOR/cue/commit/a40af3a9676e9c095da5d8210dab12048cf482a0). The integration runs after Cue builds the schedule locally or in Luxor. It preserves cooking durations and falls back to the original schedule on an unresolved clash or planner error.
+
+Try a turkey dinner in [web practice](https://cue.dixmail.xyz/practice/plan) to see the oven timeline and the same plan reply Cue sends by text.
+
 ## Luxor Agent Cloud planner
 
 When `LUXOR_API_KEY` is set, Cue parses the menu on its server and uses the [Sandbox SDK](https://luxor.ai/docs/sandbox/sdk) from [src/luxor/planner.ts](src/luxor/planner.ts). It uploads a bundled copy of [scripts/luxor-runner.ts](scripts/luxor-runner.ts) and a JSON request containing the parsed menu, time zone, and scheduling times. The VM runs the same deterministic planner as Cue. Both directions of networking are disabled in the VM. The SDK key, contact identity, and Linq credentials stay on Cue's server.

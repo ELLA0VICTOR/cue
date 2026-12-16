@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.0 · December 16, 2026
+
+- Built a one-oven planner with Shelled. Cue schedules temperature changes and uses the roast's resting window when there is room.
+- Added an oven timeline to web practice. If the dishes still clash, Cue keeps the original times and suggests a fix.
+
 ## v1.1.2 · December 16, 2026
 
 - From tester feedback: @zhanghui asked for a browser chat. Tap OK, DONE, or LATE 20 in web practice and watch Cue's replies and the plan timeline update together.
