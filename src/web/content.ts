@@ -1,4 +1,5 @@
 import { BRAND } from "../config.ts";
+import { copy, webPracticeCopy } from "../engine/copy.ts";
 
 export const content = {
   title: `${BRAND.name} · Christmas dinner, on time`,
@@ -9,9 +10,9 @@ export const content = {
     home: `${BRAND.name} home`,
     links: [["#how", "How it works"], ["#plan", "The plan"], ["#live", "Live"], ["#log", "Changelog"]],
   },
-  buttons: { start: `Text ${BRAND.name}`, demo: "Text DEMO", tryDemo: "Try the demo" },
-  number: { label: `${BRAND.name}'s number`, missing: "Number coming soon" },
-  activation: { link: "Text activate", instructions: " first in Messages. Then send START or DEMO from the same iMessage address." },
+  buttons: { start: `Text ${BRAND.name}` },
+  number: { missing: "Number coming soon" },
+  practicePaths: webPracticeCopy,
   phone: {
     label: `An iMessage conversation with ${BRAND.name}. The cook sends a menu and an eat time, ${BRAND.name} replies with a plan, then texts each step when it's due, and moves everything back 20 minutes when the cook says they're running late.`,
     today: "Today", now: "now", placeholder: "iMessage", delivered: "Delivered",
@@ -42,12 +43,11 @@ export const content = {
     start: 905, dinnerTime: 1140, lateAt: 980, lateMinutes: 20,
   },
   demo: {
-    heading: "Try a whole dinner in a few minutes.",
-    lead: "Text DEMO and watch a full Christmas dinner play out, sped up. Reply LATE 20 halfway through and feel the reshuffle.",
+    heading: webPracticeCopy.heading,
+    lead: webPracticeCopy.description,
     label: "Practice mode runs the plan sped up",
     realClock: "Real time", planClock: "Plan time",
-    preview: "[Practice · 1 min = 23 min of cooking]\nPlan time 4:10 PM · Jollof: blend the peppers (15 min)",
-    start: 960, minutes: 180, ratio: 23, initialReal: "0:00", finalReal: "7:49",
+    start: 970, end: 1140, ratio: 23, initialReal: "0:00",
   },
   counters: {
     heading: "Cooking right now.",
@@ -161,6 +161,17 @@ export const plan: readonly PlanLane[] = [
     { start: 1130, minutes: 10, label: "Fry the plantain", passive: false },
   ] },
 ];
+
+export const practiceMessages = [
+  { at: 970, dish: "Jollof", step: "Blend the peppers", minutes: 15 },
+  { at: 985, dish: "Jollof", step: "Fry the pepper base", minutes: 55 },
+  { at: 1015, dish: "Moi moi", step: "Steam", minutes: 55 },
+  { at: 1105, dish: "Dodo", step: "Peel and slice", minutes: 25 },
+  { at: 1130, dish: "Dodo", step: "Fry the plantain", minutes: 10 },
+].map(({ at, dish, step, minutes }) => ({
+  at,
+  text: webPracticeCopy.reminder(content.demo.ratio, clockTime(at), dish, step.toLowerCase(), minutes),
+})).concat({ at: content.demo.end, text: copy.practiceDone });
 
 export const dishes = [
   "Jollof rice",

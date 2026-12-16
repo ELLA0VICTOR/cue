@@ -7,9 +7,40 @@
 .hero h1 span{display:inline-block;opacity:0;transform:translateY(.5em) rotate(2deg);animation:up .9s var(--ease-out) forwards;animation-delay:calc(var(--i)*90ms + .15s)}
 @keyframes up{to{opacity:1;transform:none}}
 .hero .sub{font-size:clamp(17px,1.6vw,20px);max-width:34em;margin-top:22px;opacity:0;animation:fade .8s .7s forwards}
-.hero .cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px;opacity:0;animation:fade .8s .85s forwards}
-.num{font:700 clamp(22px,2.6vw,30px)/1.1 var(--hd);margin-top:26px;letter-spacing:.01em;opacity:0;animation:fade .8s 1s forwards}
-.num small{display:block;font:500 14px/1.4 var(--tx);opacity:.8;margin-bottom:6px;letter-spacing:0}
+.practice-paths {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(8px,1.3vw,16px);
+  margin-top:24px;
+}
+.practice-path {
+  display:grid;
+  align-content:start;
+  gap:10px;
+  padding:clamp(10px,1.4vw,18px);
+  border-radius:18px;
+  background:#84250f;
+  font-size:clamp(13px,1.25vw,16px);
+}
+.practice-path h2 {
+  font:800 clamp(14px,1.4vw,18px)/1.25 var(--hd);
+}
+.practice-path-web {
+  background:var(--cream);
+  color:var(--coal);
+}
+.practice-path-web .btn {
+  justify-self:start;
+  min-height:44px;
+  padding:7px clamp(8px,1.3vw,18px);
+  font-size:inherit;
+  line-height:1.2;
+  text-align:center;
+  box-shadow:0 3px 0 #b9811c;
+}
+.practice-path-web .btn:focus-visible{outline-color:var(--pine)}
+.practice-path-web p{font-size:.9em}
+.activation-number{display:inline-block}
 @keyframes fade{to{opacity:1}}
 .stage{position:relative;display:grid;place-items:center;padding:20px 0 0;min-height:640px}
 .dial{position:absolute;width:min(620px,118%);aspect-ratio:1;left:50%;top:50%;translate:-50% -46%;z-index:-1;color:var(--cream)}

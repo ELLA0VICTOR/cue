@@ -28,7 +28,7 @@ export function Page({ phone, origin, slug, snapshot, official, releases }: {
         <Marquee />
         <HowItWorks />
         <PlanTimeline />
-        <Demo phone={phone} />
+        <Demo />
         <Counters snapshot={snapshot} official={official} slug={slug} />
         <Changelog releases={releases} />
         <IphoneNote />

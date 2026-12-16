@@ -23,6 +23,7 @@ describe("companion page", () => {
     expect(root).toContain("Number coming soon");
     expect(root).not.toContain("sms:");
     expect(root).not.toContain("Text activate");
+    expect(root).toMatch(/<a[^>]*href="#practice"[^>]*>Try the web practice<\/a>/);
     expect(root).toContain('data-count="realCooks" data-value="2"');
     expect(root).toContain('data-count="plansCreated" data-value="3"');
     expect(root).toContain('data-count="stepsTexted" data-value="7"');
@@ -50,10 +51,26 @@ describe("companion page", () => {
     expect(root).toContain(`sms:${phone}?&amp;body=START`);
     expect(root).toContain(`sms:${phone}?&amp;body=DEMO`);
     expect(root).toContain(`sms:${phone}?&amp;body=activate`);
-    expect(root.indexOf("Text activate")).toBeLessThan(root.indexOf('class="cta"'));
+    expect(root).toMatch(/Have an iPhone\?[\s\S]*Text activate<\/a>, then <a[^>]*>DEMO<\/a> to <strong[^>]*>\+1 \(202\) 555-0147<\/strong>/);
     expect(root).toContain('src="https://app.merryshipmas.com/u.js" data-project="cue"');
     expect(root).toMatch(/Official Merry Shipmas count: <b data-official-count="[^"]*">18<\/b> real cooks/);
     expect(root).not.toContain("Number coming soon");
+  });
+
+  it("keeps both web practice links in the browser even with a Linq number", async () => {
+    const root = await (await setup({ phone: "+12025550147" }).request("/")).text();
+    expect(root.match(/<a[^>]*href="#practice"[^>]*>Try the web practice<\/a>/g)).toHaveLength(2);
+    expect(root).toMatch(/<header[\s\S]*No iPhone\?[\s\S]*href="#practice"[\s\S]*<\/header>/);
+    const practice = root.match(/<section[^>]*id="practice"[\s\S]*?<\/section>/)?.[0];
+    expect(practice).toBeDefined();
+    expect(practice).toMatch(/\btabindex="-1"/i);
+    expect(practice).toContain("sped-up preview of the iMessage texts");
+    expect(practice).toContain("Plan time 4:10 PM");
+    expect(practice).toContain('href="#plan">Try LATE 20 on the plan</a>');
+    expect(practice).not.toContain("sms:");
+    expect(root).toContain("v1.1.0");
+    expect(root).toContain("From tester feedback: @duc-34");
+    expect(root).toContain("@zhanghui");
   });
 });
 

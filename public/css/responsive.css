@@ -18,7 +18,7 @@
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
-  .hero h1 span,.hero .sub,.hero .cta,.num{opacity:1;transform:none}
+  .hero h1 span,.hero .sub{opacity:1;transform:none}
   .scrub[data-scrubbing]{height:auto}.stick{position:static;min-height:0}
   .ticker .row{flex-wrap:wrap;width:auto}
 }

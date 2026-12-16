@@ -1,7 +1,7 @@
 import { Fragment } from "hono/jsx";
-import { clockTime, content, formatNumber } from "../content.ts";
+import { clockTime, content } from "../content.ts";
 import { PhoneMock } from "./PhoneMock.tsx";
-import { SandboxActivation, TextCueButton } from "./TextCueButton.tsx";
+import { SandboxActivation, WebPracticeLink } from "./TextCueButton.tsx";
 
 const ticks = Array.from({ length: 60 }, (_, i) => {
   const angle = i * 6 * Math.PI / 180;
@@ -23,12 +23,17 @@ export function Hero({ phone }: { phone?: string }) {
             {content.headline.map((word, i) => <Fragment key={word}>{i > 0 && " "}<span style={`--i:${i}`}>{word}</span></Fragment>)}
           </h1>
           <p class="sub">{content.description}</p>
-          <SandboxActivation phone={phone} />
-          <div class="cta">
-            <TextCueButton phone={phone} command="START" icon />
-            <TextCueButton phone={phone} command="DEMO" variant="ghost" preview />
+          <div class="practice-paths">
+            <div class="practice-path">
+              <h2>{content.practicePaths.iphone}</h2>
+              <SandboxActivation phone={phone} />
+            </div>
+            <div class="practice-path practice-path-web">
+              <h2>{content.practicePaths.browser}</h2>
+              <WebPracticeLink />
+              <p>{content.practicePaths.noSignup}</p>
+            </div>
           </div>
-          <p class="num"><small>{content.number.label}</small><span>{phone ? formatNumber(phone) : content.number.missing}</span></p>
         </div>
         <div class="stage">
           <svg class="dial" viewBox="0 0 600 600" aria-hidden="true">

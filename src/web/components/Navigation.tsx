@@ -14,7 +14,7 @@ export function Navigation({ phone }: { phone?: string }) {
         {BRAND.name}
       </a>
       <div class="links">{content.nav.links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</div>
-      <TextCueButton phone={phone} command="START" />
+      <TextCueButton phone={phone} />
     </nav>
   );
 }

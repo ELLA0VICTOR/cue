@@ -6,8 +6,4 @@
 .btn.ghost{border-color:currentColor;color:inherit;background:transparent}
 .btn[aria-disabled=true]{cursor:default}
 .btn[aria-disabled=true]:hover{transform:none}
-.btn svg{width:20px;height:20px;flex:none}
-.soon{font-size:14px;opacity:.85;margin-top:12px}
-.activation{max-width:34em;font-size:15px;margin-top:16px}
 .activation a{font-weight:700;text-underline-offset:3px}
-.prac .activation{margin-top:0;margin-bottom:20px}

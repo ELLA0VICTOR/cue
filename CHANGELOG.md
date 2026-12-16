@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0 · December 16, 2026
+
+- From tester feedback: @duc-34 asked for a clearer no-iPhone path, and @zhanghui flagged the desktop demo. The top of the page now opens a sped-up web practice in one click and shows the iPhone activation steps alongside it.
+
 ## v1.0.0 · December 16, 2026
 
 - Turn a dinner menu into a timed cooking plan, get reminders, or run a short practice dinner.

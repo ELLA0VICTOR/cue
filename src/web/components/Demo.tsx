@@ -1,26 +1,26 @@
-import { clockTime, content, formatNumber } from "../content.ts";
+import { clockTime, content, practiceMessages } from "../content.ts";
 import { Bubble } from "./Bubble.tsx";
-import { SectionHeading } from "./SectionHeading.tsx";
-import { SandboxActivation, TextCueButton } from "./TextCueButton.tsx";
 
-export function Demo({ phone }: { phone?: string }) {
+export function Demo() {
   const d = content.demo;
   return (
-    <section class="prac" id="practice" data-practice data-start={d.start} data-minutes={d.minutes} data-ratio={d.ratio}
-      data-final-real={d.finalReal}>
+    <section class="prac" id="practice" tabIndex={-1} aria-labelledby="practice-heading" data-practice
+      data-start={d.start} data-end={d.end} data-ratio={d.ratio}>
       <div class="wrap in">
-        <div data-reveal="0">
-          <SectionHeading text={d.heading} />
+        <div>
+          <h2 id="practice-heading">{d.heading}</h2>
           <p class="lead">{d.lead}</p>
-          <SandboxActivation phone={phone} />
-          <TextCueButton phone={phone} command="DEMO" />
-          <p class="soon">{phone ? formatNumber(phone) : content.number.missing}</p>
+          <a class="practice-timeline" href="#plan">{content.practicePaths.tryLate}</a>
         </div>
         <div class="clocks" aria-label={d.label}>
-          <div class="ck" data-reveal="0"><small>{d.realClock}</small><b data-real-clock>{d.initialReal}</b></div>
-          <div class="ck" data-reveal="1"><small>{d.planClock}</small><b data-plan-clock>{clockTime(d.start)}</b></div>
-          <div class="ratio" data-reveal="2"><i data-progress /></div>
-          <div class="ck big" data-reveal="3"><Bubble text={d.preview} side="cue" /></div>
+          <div class="ck"><small>{d.realClock}</small><b data-real-clock>{d.initialReal}</b></div>
+          <div class="ck"><small>{d.planClock}</small><b data-plan-clock>{clockTime(d.start)}</b></div>
+          <div class="ratio" aria-hidden="true"><i data-progress /></div>
+          <div class="ck big" aria-live="polite">
+            {practiceMessages.map(({ at, text }) => (
+              <div key={at} data-practice-message={at}><Bubble text={text} side="cue" /></div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

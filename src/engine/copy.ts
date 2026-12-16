@@ -4,6 +4,22 @@ import { groupConsecutiveSteps } from "../planner/batch.ts";
 import type { StepBatch } from "../planner/batch.ts";
 import type { Schedule, ScheduledStep } from "../planner/schedule.ts";
 
+export const webPracticeCopy = {
+  iphone: "Have an iPhone?",
+  activate: "Text activate",
+  then: ", then ",
+  demo: "DEMO",
+  to: " to ",
+  browser: "No iPhone?",
+  open: "Try the web practice",
+  noSignup: "Runs in your browser. No signup.",
+  heading: "Web practice",
+  description: "This is a sped-up preview of the iMessage texts Cue sends during dinner.",
+  tryLate: "Try LATE 20 on the plan",
+  reminder: (speed: number, time: string, dish: string, step: string, minutes: number) =>
+    `${copy.practiceHeader(speed)}\nPlan time ${time} · ${dish}: ${step} (${minutes} min)`,
+};
+
 export const dishCopy = {
   jollof_rice: {
     label: "Jollof rice",
