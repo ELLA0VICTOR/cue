@@ -22,6 +22,7 @@ describe("companion page", () => {
     const root = await (await app.request("/")).text();
     expect(root).toContain("Number coming soon");
     expect(root).not.toContain("sms:");
+    expect(root).not.toContain("Text activate");
     expect(root).toContain('data-count="realCooks" data-value="2"');
     expect(root).toContain('data-count="plansCreated" data-value="3"');
     expect(root).toContain('data-count="stepsTexted" data-value="7"');
@@ -48,6 +49,8 @@ describe("companion page", () => {
     const root = await (await app.request("/")).text();
     expect(root).toContain(`sms:${phone}?&amp;body=START`);
     expect(root).toContain(`sms:${phone}?&amp;body=DEMO`);
+    expect(root).toContain(`sms:${phone}?&amp;body=activate`);
+    expect(root.indexOf("Text activate")).toBeLessThan(root.indexOf('class="cta"'));
     expect(root).toContain('src="https://app.merryshipmas.com/u.js" data-project="cue"');
     expect(root).toMatch(/Official Merry Shipmas count: <b data-official-count="[^"]*">18<\/b> real cooks/);
     expect(root).not.toContain("Number coming soon");

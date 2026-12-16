@@ -80,14 +80,23 @@ Open the generated URL and `/stats.json`. The page shows **Number coming soon** 
 
 ## Turn on live Linq
 
-Once you have the Merry Shipmas sandbox key and number, set `LINQ_API_KEY`, `LINQ_PHONE_NUMBER`, and `PUBLIC_BASE_URL` in your local, ignored `.env`. Run from this repository with Node 22:
+Once you have the Merry Shipmas sandbox key and number, set `LINQ_API_KEY`, `LINQ_PHONE_NUMBER` (international format with a leading `+`), and `PUBLIC_BASE_URL=https://cue.dixmail.xyz` in your local, ignored `.env`. Run from this repository with Node 22:
 
 ```powershell
 npm ci
 npm run subscribe
 ```
 
-The command creates one subscription for `message.received`, `message.delivered`, and `message.failed` at `/webhooks/linq?version=2026-02-03`. It scopes the subscription to the supplied number. In the Northflank project, open **Secrets → cue-env** and copy the printed `LINQ_WEBHOOK_SECRET` into that group along with `LINQ_API_KEY` and `LINQ_PHONE_NUMBER`. Set `LINQ_DRY_RUN=false` and keep `LINQ_VERIFY_SIGNATURES=true`. Save, then open **Services → cue** and click **Restart**. Check `/healthz` and look for the START and DEMO links on the landing page.
+The command creates one subscription for `message.received`, `message.delivered`, and `message.failed` at `/webhooks/linq?version=2026-02-03`, filtered to the supplied number. Linq returns the signing secret only when the subscription is created. Save it as `LINQ_WEBHOOK_SECRET` in your local `.env` and in **Secrets → cue-env** in Northflank. Set the same `LINQ_API_KEY`, `LINQ_PHONE_NUMBER`, and `PUBLIC_BASE_URL` in Northflank. Keep `LINQ_VERIFY_SIGNATURES=true`. When all four values are in place, set `LINQ_DRY_RUN=false`, save, and click **Services → cue → Restart**. Check `/healthz` and look for the phone number and SMS links on the landing page.
+
+### Test Cue on iPhone
+
+1. Open the public landing page. From Apple Messages, text `activate` to Cue's sandbox number first. Use the same iMessage address for the rest of the test. If you already sent START and got no reply, send `activate`, then try START again.
+2. Send `START`. On a new chat, Cue greets you and asks what you’re cooking and when you want to eat.
+3. Send `DEMO`. Cue sends sped-up practice reminders. After the first reminder, send `LATE 20` once to move the plan back. Let the demo run until Cue says “Practice done.”
+4. In Northflank’s service logs, look for `Cue scheduler started (dry-run=false)`, `Linq inbound text processed`, `Linq accepted outbound message`, and `Linq delivery confirmed` for an iMessage delivery receipt. A failure receipt logs `Linq delivery failed (code=…)`. Linq’s webhook delivery history should show HTTP 200 for accepted events.
+
+Linq’s published webhook payload has no documented sandbox activation flag. If the sandbox blocks a message before forwarding it, Cue cannot send an in-chat prompt. If Linq refuses the outbound reply with error 2008, the service logs `Linq sandbox rejected the recipient (code=2008)`. In either case, the landing page tells the tester to send `activate` first.
 
 To exclude a tester, run `npm run hash -- <tester-handle>` with your production `HASH_SALT` and append the printed digest to `TESTER_HANDLE_HASHES`. Check the website counter and Merry Shipmas **Connect your app** page after the first real inbound text.
 

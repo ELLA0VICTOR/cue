@@ -11,6 +11,7 @@ export const content = {
   },
   buttons: { start: `Text ${BRAND.name}`, demo: "Text DEMO", tryDemo: "Try the demo" },
   number: { label: `${BRAND.name}'s number`, missing: "Number coming soon" },
+  activation: { link: "Text activate", instructions: " first in Messages. Then send START or DEMO from the same iMessage address." },
   phone: {
     label: `An iMessage conversation with ${BRAND.name}. The cook sends a menu and an eat time, ${BRAND.name} replies with a plan, then texts each step when it's due, and moves everything back 20 minutes when the cook says they're running late.`,
     today: "Today", now: "now", placeholder: "iMessage", delivered: "Delivered",

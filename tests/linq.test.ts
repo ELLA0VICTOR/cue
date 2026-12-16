@@ -33,6 +33,20 @@ describe("Linq API", () => {
       .rejects.toMatchObject({ status: 429, retryAfterMs: 45000 });
   });
 
+  it("reports a sandbox recipient denial without logging the provider's response text", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(
+        { error: { code: 2008, message: "recipient address from the provider" } }, { status: 403 },
+      ));
+      await expect(fetchLinq("test-key", request).send({ chatId: "chat", body: "hi", idempotencyKey: "outbox-id" }))
+        .rejects.toMatchObject({ status: 403 });
+      expect(warn.mock.calls).toEqual([["Linq sandbox rejected the recipient (code=2008)"]]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("creates the three-event versioned subscription and reads the returned secret", async () => {
     const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: "subscription", signing_secret: secret }));
     await expect(subscribeLinq("test-key", "https://cue.example.test/", undefined, request))

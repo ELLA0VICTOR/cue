@@ -1,7 +1,7 @@
 import { Fragment } from "hono/jsx";
 import { clockTime, content, formatNumber } from "../content.ts";
 import { PhoneMock } from "./PhoneMock.tsx";
-import { TextCueButton } from "./TextCueButton.tsx";
+import { SandboxActivation, TextCueButton } from "./TextCueButton.tsx";
 
 const ticks = Array.from({ length: 60 }, (_, i) => {
   const angle = i * 6 * Math.PI / 180;
@@ -23,6 +23,7 @@ export function Hero({ phone }: { phone?: string }) {
             {content.headline.map((word, i) => <Fragment key={word}>{i > 0 && " "}<span style={`--i:${i}`}>{word}</span></Fragment>)}
           </h1>
           <p class="sub">{content.description}</p>
+          <SandboxActivation phone={phone} />
           <div class="cta">
             <TextCueButton phone={phone} command="START" icon />
             <TextCueButton phone={phone} command="DEMO" variant="ghost" preview />

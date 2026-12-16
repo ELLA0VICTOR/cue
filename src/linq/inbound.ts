@@ -31,8 +31,13 @@ export function createInboundWorker(options: {
         try {
           if (payload.kind === "text") {
             await options.receive(payload.identity, payload.text, now, eventId);
+            console.info("Linq inbound text processed");
             void options.kickOutbox().catch(() => console.error("Outbox poll failed"));
-          } else await options.inbox.settleDelivery(eventId, payload, now);
+          } else {
+            await options.inbox.settleDelivery(eventId, payload, now);
+            if (payload.status === "delivered") console.info("Linq delivery confirmed");
+            else console.warn(`Linq delivery failed (code=${payload.code ?? "unknown"})`);
+          }
         } catch {
           console.error("Inbound event processing failed");
           await options.inbox.retry(eventId, now.plus({ seconds: 30 }));

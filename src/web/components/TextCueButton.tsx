@@ -1,5 +1,14 @@
 import { content } from "../content.ts";
 
+function messageLink(phone: string, body: "START" | "DEMO" | "activate") {
+  return `sms:${phone}?&body=${body}`;
+}
+
+export function SandboxActivation({ phone }: { phone?: string }) {
+  if (!phone) return null;
+  return <p class="activation"><a href={messageLink(phone, "activate")}>{content.activation.link}</a>{content.activation.instructions}</p>;
+}
+
 export function TextCueButton({ phone, command, variant = "go", icon = false, preview = false }: {
   phone?: string;
   command: "START" | "DEMO";
@@ -13,7 +22,7 @@ export function TextCueButton({ phone, command, variant = "go", icon = false, pr
     {label}
   </>;
   const classes = `btn ${variant}`;
-  if (phone) return <a class={classes} href={`sms:${phone}?&body=${command}`}>{body}</a>;
+  if (phone) return <a class={classes} href={messageLink(phone, command)}>{body}</a>;
   if (preview) return <a class={classes} href="#practice">{body}</a>;
   return <span class={classes} role="link" aria-disabled="true" aria-label={content.number.missing}>{body}</span>;
 }

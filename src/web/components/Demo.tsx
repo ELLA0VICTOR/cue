@@ -1,7 +1,7 @@
 import { clockTime, content, formatNumber } from "../content.ts";
 import { Bubble } from "./Bubble.tsx";
 import { SectionHeading } from "./SectionHeading.tsx";
-import { TextCueButton } from "./TextCueButton.tsx";
+import { SandboxActivation, TextCueButton } from "./TextCueButton.tsx";
 
 export function Demo({ phone }: { phone?: string }) {
   const d = content.demo;
@@ -12,6 +12,7 @@ export function Demo({ phone }: { phone?: string }) {
         <div data-reveal="0">
           <SectionHeading text={d.heading} />
           <p class="lead">{d.lead}</p>
+          <SandboxActivation phone={phone} />
           <TextCueButton phone={phone} command="DEMO" />
           <p class="soon">{phone ? formatNumber(phone) : content.number.missing}</p>
         </div>
