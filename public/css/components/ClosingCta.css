@@ -1,0 +1,2 @@
+footer .big{font:800 clamp(36px,6.4vw,84px)/1 var(--hd);max-width:12em}
+footer .cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}

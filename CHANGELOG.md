@@ -5,3 +5,9 @@
 - Turn a dinner menu into a timed cooking plan, get reminders, or run a short practice dinner.
 - From tester feedback: Recipe steps stay together, the plan shows servings for each dish, and DONE starts a soak without advancing the next step.
 - Added the public companion page and Merry Shipmas counts. Text access opens when the Linq number is available.
+
+## v2.0 · December 17, 2026 (Planned)
+
+- Helpers join with a code and take a dish.
+- Run late on one dish only, like "late on rice 10".
+- Ahead of time? Reply PULL 15 to move everything earlier.

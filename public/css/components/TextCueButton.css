@@ -1,0 +1,10 @@
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:var(--pill);font:700 17px/1 var(--tx);text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .25s var(--ease-spring),background .2s,box-shadow .25s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn.go{background:var(--saffron);color:var(--coal);box-shadow:0 6px 0 #b9811c}
+.btn.go:hover{box-shadow:0 8px 0 #b9811c}
+.btn.ghost{border-color:currentColor;color:inherit;background:transparent}
+.btn[aria-disabled=true]{cursor:default}
+.btn[aria-disabled=true]:hover{transform:none}
+.btn svg{width:20px;height:20px;flex:none}
+.soon{font-size:14px;opacity:.85;margin-top:12px}

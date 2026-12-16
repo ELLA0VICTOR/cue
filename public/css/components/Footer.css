@@ -1,0 +1,2 @@
+footer{background:var(--tomato);color:var(--cream);padding:clamp(64px,9vw,120px) var(--gut) 36px;position:relative;overflow:hidden}
+footer .base{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:80px;padding-top:22px;border-top:1px solid rgba(251,243,230,.35);font-size:15px}

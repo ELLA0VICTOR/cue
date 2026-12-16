@@ -1,0 +1,6 @@
+.ticker{background:var(--saffron);color:var(--coal);overflow:hidden;border-block:2px solid var(--coal);position:relative;z-index:3}
+.ticker .row{display:flex;width:max-content;animation:slide 38s linear infinite}
+.ticker:hover .row{animation-play-state:paused}
+.ticker span{font:700 clamp(18px,2.2vw,26px)/1 var(--hd);padding:18px 0;white-space:nowrap;display:flex;align-items:center}
+.ticker span::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--tomato);margin:0 28px}
+@keyframes slide{to{transform:translateX(-50%)}}

@@ -1,0 +1,15 @@
+:root{
+  color-scheme:light dark;
+  --tomato:#c8361b;--tomato-d:#a92a13;--pine:#0f3a2b;--pine-2:#164a37;--saffron:#f6b93b;--cream:#fbf3e6;--coal:#21130c;
+  --bg:light-dark(#fbf3e6,#1a110c);--ink:light-dark(#21130c,#f7ecdc);--mute:light-dark(#6b5546,#c9b6a3);--line:light-dark(#e6d6c0,#3a2a20);--card:light-dark(#fffaf2,#24180f);
+  --hd:"Unbounded","Arial Black",system-ui,sans-serif;--tx:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ios:-apple-system,"SF Pro Text","Inter",system-ui,sans-serif;
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+  --ease-spring:cubic-bezier(.2,.9,.3,1.4);
+  --pill:999px;
+  --phone-radius:50px;
+  --bubble-radius:18px;
+  --section-space:clamp(64px,9vw,120px);
+  --gut:max(5vw,16px);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}

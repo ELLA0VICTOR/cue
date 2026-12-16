@@ -1,0 +1,20 @@
+.how{padding-block:var(--section-space)}
+.how h2{max-width:14em}
+.lines{margin-top:48px;border-top:2px solid var(--ink)}
+.ln{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center;padding:34px 0;border-bottom:1px solid var(--line)}
+.ln h3{font-size:clamp(26px,3.4vw,42px)}
+.ln p{color:var(--mute);margin-top:10px;max-width:32em;font-size:17px}
+.ln .vis{display:flex;justify-content:flex-end}
+.bub{background:#0a84ff;color:#fff;font:15px/1.35 var(--ios);padding:10px 15px;border-radius:20px 20px 6px 20px;max-width:330px}
+.mini{width:120px;height:120px;color:var(--ink)}
+.mini .hand{transform-origin:60px 60px;animation:ccw 6s linear infinite}
+.note{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;gap:12px;max-width:360px;box-shadow:0 14px 30px -18px rgba(60,20,0,.4);animation:bob 4s ease-in-out infinite}
+.note .app{width:34px;height:34px;border-radius:8px;background:#34c759;display:grid;place-items:center;flex:none}
+.note b{font-size:14px}.note p{font-size:14px;color:inherit;margin:2px 0 0}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.cmds{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px;align-items:center}
+.cmds>b{font-weight:600;margin-right:6px}
+.cmd{display:flex;align-items:baseline;gap:10px;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;background:var(--card);transition:transform .2s,background .2s}
+.cmd:hover{transform:translateY(-3px) rotate(-1deg)}
+.cmd code{font:800 15px/1 var(--hd)}
+.cmd span{font-size:14px;color:var(--mute)}

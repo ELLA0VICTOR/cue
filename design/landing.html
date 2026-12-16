@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cue · Christmas dinner, on time</title>
+<meta name="claude:search" content="Landing page design for Cue, a Christmas dinner cook-along that works entirely by text message. An animated iPhone plays a real iMessage conversation, a scroll-driven timeline plans the dinner backwards from eating time, and live counters and a changelog follow. Tomato red, deep pine and saffron, festive string lights, a product launch page.">
+<meta name="description" content="Text Cue what you're cooking and when you want to eat. It texts you every step right when it's due.">
+<meta property="og:title" content="Cue · Christmas dinner, on time">
+<meta property="og:description" content="Christmas dinner, cued by text.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --tomato:#c8361b;--tomato-d:#a92a13;--pine:#0f3a2b;--pine-2:#164a37;--saffron:#f6b93b;--cream:#fbf3e6;--coal:#21130c;
+  --bg:light-dark(#fbf3e6,#1a110c);--ink:light-dark(#21130c,#f7ecdc);--mute:light-dark(#6b5546,#c9b6a3);--line:light-dark(#e6d6c0,#3a2a20);--card:light-dark(#fffaf2,#24180f);
+  --hd:"Unbounded","Arial Black",system-ui,sans-serif;--tx:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ios:-apple-system,"SF Pro Text","Inter",system-ui,sans-serif;
+  --gut:max(5vw,16px);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--tx);overflow-x:clip}
+img,svg{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:var(--hd);font-weight:800;line-height:1.05;margin:0;letter-spacing:-.01em}
+h2{font-size:clamp(30px,4.6vw,52px)}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:var(--gut)}
+:focus-visible{outline:3px solid var(--saffron);outline-offset:3px;border-radius:8px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;font:700 17px/1 var(--tx);text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1.4),background .2s,box-shadow .25s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn.go{background:var(--saffron);color:var(--coal);box-shadow:0 6px 0 #b9811c}
+.btn.go:hover{box-shadow:0 8px 0 #b9811c}
+.btn.ghost{border-color:currentColor;color:inherit;background:transparent}
+.btn[aria-disabled=true]{cursor:default}
+.btn[aria-disabled=true]:hover{transform:none}
+.btn svg{width:20px;height:20px;flex:none}
+.soon{font-size:14px;opacity:.85;margin-top:12px}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto;z-index:20;padding:12px var(--gut);display:flex;align-items:center;gap:20px;color:var(--cream);transition:background .3s,color .3s,box-shadow .3s}
+nav.solid{background:var(--bg);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font:800 22px/1 var(--hd);text-decoration:none}
+.logo svg{width:34px;height:34px}
+nav .links{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:15px}
+nav .links a{text-decoration:none;opacity:.85}
+nav .links a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
+nav .btn{min-height:44px;padding:0 18px;font-size:15px;box-shadow:none}
+@media(max-width:760px){nav .links{display:none}nav .btn{margin-left:auto}}
+
+/* hero */
+.hero{position:relative;background:var(--tomato);color:var(--cream);overflow:hidden;padding:130px var(--gut) 0;isolation:isolate}
+.garland{position:absolute;inset:64px 0 auto;height:90px;z-index:1;pointer-events:none}
+.garland .b{animation:tw var(--d,2.6s) ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
+@keyframes tw{from{opacity:.4}to{opacity:1}}
+.hero .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center;position:relative;z-index:2}
+.hero h1{font-size:clamp(40px,5.6vw,66px)}
+.hero h1 span{display:inline-block;opacity:0;transform:translateY(.5em) rotate(2deg);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*90ms + .15s)}
+@keyframes up{to{opacity:1;transform:none}}
+.hero .sub{font-size:clamp(17px,1.6vw,20px);max-width:34em;margin-top:22px;opacity:0;animation:fade .8s .7s forwards}
+.hero .cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px;opacity:0;animation:fade .8s .85s forwards}
+.num{font:700 clamp(22px,2.6vw,30px)/1.1 var(--hd);margin-top:26px;letter-spacing:.01em;opacity:0;animation:fade .8s 1s forwards}
+.num small{display:block;font:500 14px/1.4 var(--tx);opacity:.8;margin-bottom:6px;letter-spacing:0}
+@keyframes fade{to{opacity:1}}
+.stage{position:relative;display:grid;place-items:center;padding:20px 0 0;min-height:640px}
+.dial{position:absolute;width:min(620px,118%);aspect-ratio:1;left:50%;top:50%;translate:-50% -46%;z-index:-1;color:var(--cream)}
+.dial .hand{transform-origin:300px 300px;animation:ccw 14s linear infinite}
+@keyframes ccw{to{transform:rotate(-360deg)}}
+.steam{position:absolute;inset:auto 0 0;height:70%;z-index:-1;pointer-events:none}
+.steam path{fill:none;stroke:var(--cream);stroke-width:7;vector-effect:non-scaling-stroke;stroke-linecap:round;opacity:0;animation:rise 7s ease-in-out infinite}
+.steam path:nth-child(2){animation-delay:1.8s}.steam path:nth-child(3){animation-delay:3.6s}.steam path:nth-child(4){animation-delay:5.2s}
+@keyframes rise{0%{opacity:0;transform:translateY(60px)}35%{opacity:.12}100%{opacity:0;transform:translateY(-160px)}}
+
+/* phone */
+.phone{position:relative;width:clamp(258px,25vw,312px);aspect-ratio:9/19.4;border-radius:50px;background:#111;padding:11px;box-shadow:0 0 0 2px #3b2a22,0 40px 80px -20px rgba(40,6,0,.55),inset 0 0 0 1px #555;transform:rotate(-3deg);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.phone:hover{transform:rotate(0)}
+.phone::before,.phone::after{content:"";position:absolute;width:4px;border-radius:2px;background:#2b2b2b;left:-5px}
+.phone::before{top:22%;height:7%}.phone::after{top:32%;height:12%}
+.screen{position:relative;height:100%;border-radius:40px;background:#fff;color:#000;overflow:hidden;display:flex;flex-direction:column;font:13px/1.32 var(--ios)}
+.island{position:absolute;top:9px;left:50%;translate:-50% 0;width:31%;height:24px;background:#000;border-radius:14px;z-index:5}
+.sbar{display:flex;justify-content:space-between;align-items:center;padding:13px 24px 0 28px;height:44px;font-weight:600;font-size:14px;flex:none}
+.sbar .ic{display:flex;gap:5px;align-items:center}
+.sbar .ic i{display:block;background:#000;border-radius:1px}
+.head{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0 8px;border-bottom:.5px solid #ddd;flex:none;background:#f8f8f8}
+.av{width:42px;height:42px;border-radius:50%;background:var(--tomato);display:grid;place-items:center}
+.av svg{width:26px;height:26px}
+.head b{font-size:11px;font-weight:500;color:#111}
+.thread{flex:1;overflow:hidden;padding:10px 10px 6px;display:flex;flex-direction:column;gap:3px;scroll-behavior:smooth}
+.thread.free{overflow-y:auto}
+.m{max-width:80%;padding:7px 11px;border-radius:18px;white-space:pre-line;word-wrap:break-word;animation:pop .38s cubic-bezier(.2,1.2,.3,1) both;transform-origin:bottom left}
+.m.me{align-self:flex-end;background:#0a84ff;color:#fff;transform-origin:bottom right}
+.m.cue{align-self:flex-start;background:#e9e9eb}
+.m+.m.me,.m+.m.cue{margin-top:1px}
+.me+.cue,.cue+.me{margin-top:8px}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(8px)}to{opacity:1;transform:none}}
+.stamp{align-self:center;font-size:10.5px;color:#8e8e93;margin:10px 0 4px}
+.stamp b{font-weight:600}
+.dlv{align-self:flex-end;font-size:10.5px;color:#8e8e93;margin:1px 4px 0}
+.typing{align-self:flex-start;background:#e9e9eb;border-radius:18px;padding:10px 12px;display:flex;gap:4px;margin-top:8px;animation:pop .3s both}
+.typing i{width:7px;height:7px;border-radius:50%;background:#8e8e93;animation:dot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.bar{display:flex;align-items:center;gap:8px;padding:6px 10px 22px;flex:none}
+.bar .plus{width:30px;height:30px;border-radius:50%;background:#e9e9eb;display:grid;place-items:center;color:#8e8e93;font-size:20px;flex:none}
+.field{flex:1;min-height:32px;border:1px solid #d1d1d6;border-radius:18px;padding:6px 36px 6px 12px;color:#c7c7cc;position:relative;font-size:13px;line-height:1.3}
+.field.on{color:#000}
+.field .send{position:absolute;right:3px;bottom:3px;width:26px;height:26px;border-radius:50%;background:#0a84ff;display:grid;place-items:center;transform:scale(0);transition:transform .2s cubic-bezier(.2,1.4,.3,1)}
+.field.on .send{transform:scale(1)}
+.caret{display:inline-block;width:1.5px;height:1.05em;background:#0a84ff;vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.banner{position:absolute;left:8px;right:8px;top:8px;z-index:6;background:rgba(245,245,245,.97);border-radius:20px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 8px 24px rgba(0,0,0,.18);transform:translateY(-130%);transition:transform .55s cubic-bezier(.2,1.1,.3,1)}
+.banner.show{transform:none}
+.banner .app{width:30px;height:30px;border-radius:7px;background:#34c759;display:grid;place-items:center;flex:none}
+.banner .t{display:flex;justify-content:space-between;font-size:12.5px}
+.banner .t span{color:#8e8e93;font-size:11.5px}
+.banner p{font-size:12.5px;line-height:1.3;color:#111}
+
+/* ticker */
+.ticker{background:var(--saffron);color:var(--coal);overflow:hidden;border-block:2px solid var(--coal);position:relative;z-index:3}
+.ticker .row{display:flex;width:max-content;animation:slide 38s linear infinite}
+.ticker:hover .row{animation-play-state:paused}
+.ticker span{font:700 clamp(18px,2.2vw,26px)/1 var(--hd);padding:18px 0;white-space:nowrap;display:flex;align-items:center}
+.ticker span::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--tomato);margin:0 28px}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* how */
+.how{padding-block:clamp(64px,9vw,120px)}
+.how h2{max-width:14em}
+.lines{margin-top:48px;border-top:2px solid var(--ink)}
+.ln{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center;padding:34px 0;border-bottom:1px solid var(--line)}
+.ln h3{font-size:clamp(26px,3.4vw,42px)}
+.ln p{color:var(--mute);margin-top:10px;max-width:32em;font-size:17px}
+.ln .vis{display:flex;justify-content:flex-end}
+.bub{background:#0a84ff;color:#fff;font:15px/1.35 var(--ios);padding:10px 15px;border-radius:20px 20px 6px 20px;max-width:330px}
+.mini{width:120px;height:120px;color:var(--ink)}
+.mini .hand{transform-origin:60px 60px;animation:ccw 6s linear infinite}
+.note{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;gap:12px;max-width:360px;box-shadow:0 14px 30px -18px rgba(60,20,0,.4);animation:bob 4s ease-in-out infinite}
+.note .app{width:34px;height:34px;border-radius:8px;background:#34c759;display:grid;place-items:center;flex:none}
+.note b{font-size:14px}.note p{font-size:14px;color:inherit;margin:2px 0 0}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.cmds{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px;align-items:center}
+.cmds>b{font-weight:600;margin-right:6px}
+.cmd{display:flex;align-items:baseline;gap:10px;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;background:var(--card);transition:transform .2s,background .2s}
+.cmd:hover{transform:translateY(-3px) rotate(-1deg)}
+.cmd code{font:800 15px/1 var(--hd)}
+.cmd span{font-size:14px;color:var(--mute)}
+
+/* scrub timeline */
+.scrub{background:var(--pine);color:var(--cream);position:relative;height:280vh}
+.stick{position:sticky;top:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:84px var(--gut) 40px;max-width:1240px;margin:0 auto}
+.scrub .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.scrub h2{max-width:12em}
+.scrub .lead{color:#cfe0d6;margin-top:14px;max-width:32em;font-size:17px}
+.clock{font:800 clamp(44px,8vw,104px)/.9 var(--hd);color:var(--saffron);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.clock small{display:block;font:600 14px/1.4 var(--tx);color:#cfe0d6;margin-bottom:8px;letter-spacing:0}
+.chart{margin-top:40px;position:relative}
+.axis,.lane{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.axis .tk{position:relative;height:22px;font-size:13px;color:#a8c4b5}
+.axis .tk span{position:absolute;translate:-50% 0;white-space:nowrap}
+.lane{height:58px;border-top:1px solid rgba(251,243,230,.12)}
+.lane:last-of-type{border-bottom:1px solid rgba(251,243,230,.12)}
+.lane>b{font:700 15px/1.1 var(--hd)}
+.trk{position:relative;height:40px}
+.st{position:absolute;top:0;height:100%;border-radius:10px;background:var(--c);color:var(--coal);font-size:12.5px;font-weight:600;line-height:1.15;padding:5px 8px;overflow:hidden;opacity:.2;transform:scaleY(.7);transition:opacity .45s,transform .45s cubic-bezier(.2,1.3,.3,1),left .9s cubic-bezier(.6,0,.2,1);display:flex;align-items:center}
+.st.p{background:repeating-linear-gradient(-45deg,var(--c) 0 6px,color-mix(in srgb,var(--c) 70%,var(--pine)) 6px 12px)}
+.st.lit{opacity:1;transform:none}
+.st.now{box-shadow:0 0 0 3px var(--cream)}
+.st em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph{position:absolute;top:22px;bottom:0;width:2px;background:var(--saffron);z-index:3;pointer-events:none}
+.ph span{position:absolute;top:-24px;left:50%;translate:-50% 0;background:var(--saffron);color:var(--coal);font:700 12px/1 var(--tx);padding:5px 8px;border-radius:99px;white-space:nowrap}
+.eat{position:absolute;top:22px;bottom:-30px;width:0;border-left:2px dashed var(--cream);z-index:2;transition:left .9s cubic-bezier(.6,0,.2,1)}
+.eat span{position:absolute;bottom:0;right:8px;font:700 13px/1 var(--hd);white-space:nowrap}
+.nowl{position:absolute;top:22px;bottom:0;border-left:2px dotted #ff9b7d;z-index:2;opacity:0;transition:opacity .4s}
+.nowl.on{opacity:1}
+.cap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between;margin-top:46px}
+.cap p{font-size:clamp(16px,1.8vw,20px);font-weight:600;min-height:2.6em;display:flex;align-items:center}
+.cap .btn{background:var(--cream);color:var(--pine)}
+.cap .btn.on{background:var(--saffron);color:var(--coal)}
+
+/* practice */
+.prac{background:var(--saffron);color:var(--coal);padding-block:clamp(64px,9vw,120px)}
+.prac .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+.prac p.lead{font-size:18px;margin:16px 0 28px;max-width:30em}
+.prac .btn.go{background:var(--coal);color:var(--saffron);box-shadow:0 6px 0 #000}
+.clocks{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ck{background:var(--coal);color:var(--cream);border-radius:22px;padding:22px}
+.ck small{display:block;font-size:14px;color:#d8c6b2}
+.ck b{display:block;font:800 clamp(30px,4vw,50px)/1.05 var(--hd);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}
+.ck.big{grid-column:1/-1;background:var(--cream);color:var(--coal);font:15px/1.4 var(--ios);border:2px solid var(--coal)}
+.ck.big .m{background:#e9e9eb;max-width:100%;animation:none;display:inline-block;font-size:15px}
+.ratio{grid-column:1/-1;height:10px;border-radius:9px;background:rgba(33,19,12,.15);overflow:hidden}
+.ratio i{display:block;height:100%;width:0;background:var(--tomato);border-radius:9px}
+
+/* live */
+.live{padding-block:clamp(64px,9vw,120px)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:44px;border-top:2px solid var(--ink)}
+.stat{padding:26px 18px 26px 0;border-bottom:1px solid var(--line)}
+.stat+.stat{padding-left:18px;border-left:1px solid var(--line)}
+.odo{display:flex;font:800 clamp(38px,5.4vw,72px)/1 var(--hd);color:var(--tomato);font-variant-numeric:tabular-nums}
+.odo .d{height:1em;overflow:hidden}
+.odo .d i{display:flex;flex-direction:column;font-style:normal;transition:transform 1.8s cubic-bezier(.15,.85,.25,1)}
+.odo .d i b{height:1em;font-weight:inherit}
+.stat p{margin-top:10px;font-weight:600}
+.official{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:17px}
+.pulse{width:10px;height:10px;border-radius:50%;background:#2fbf71;box-shadow:0 0 0 0 rgba(47,191,113,.6);animation:pl 2s infinite}
+@keyframes pl{70%{box-shadow:0 0 0 12px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
+.small{font-size:14px;color:var(--mute);margin-top:12px}
+
+/* changelog */
+.log{padding-block:clamp(40px,6vw,80px) clamp(64px,9vw,120px)}
+.vers{margin-top:40px;display:grid;gap:0}
+.ver{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;padding:28px 0;border-top:1px solid var(--line);position:relative}
+.ver h3{font-size:30px}
+.ver .d{color:var(--mute);font-weight:600;margin-top:6px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--pine);color:var(--cream);margin-top:10px}
+.tag.next{background:transparent;color:var(--mute);border:1.5px dashed var(--mute)}
+.ver ul{margin:0;padding:0;list-style:none;display:grid;gap:10px;font-size:17px}
+.ver li{padding-left:22px;position:relative}
+.ver li::before{content:"";position:absolute;left:0;top:.6em;width:9px;height:9px;border-radius:50%;background:var(--tomato)}
+.ver.planned{opacity:.7}
+
+/* iphone note */
+.iph{background:var(--pine);color:var(--cream);padding-block:clamp(56px,8vw,100px)}
+.iph .in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.iph svg{width:clamp(90px,12vw,150px)}
+.iph p{font-size:clamp(17px,1.8vw,20px);max-width:36em;margin-top:16px;color:#dbe8e0}
+
+/* footer */
+footer{background:var(--tomato);color:var(--cream);padding:clamp(64px,9vw,120px) var(--gut) 36px;position:relative;overflow:hidden}
+footer .big{font:800 clamp(36px,6.4vw,84px)/1 var(--hd);max-width:12em}
+footer .cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}
+footer .base{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:80px;padding-top:22px;border-top:1px solid rgba(251,243,230,.35);font-size:15px}
+
+/* scroll reveal: only armed once the script runs, so nothing stays hidden if JS fails */
+html.rv-on .rv{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--rd,0) * 90ms + 140ms)}
+html.rv-on .rv.in{opacity:1;transform:none}
+
+@media(max-width:900px){
+  .hero .in,.prac .in{grid-template-columns:minmax(0,1fr)}
+  .hero{padding-top:128px;text-align:left}.garland{top:58px}
+  .stage{min-height:0;padding:30px 0 0}
+  .ln{grid-template-columns:minmax(0,1fr)}
+  .ln .vis{justify-content:flex-start}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(3){padding-left:0;border-left:0}
+  .ver{grid-template-columns:minmax(0,1fr);gap:12px}
+}
+@media(max-width:600px){
+  .axis,.lane{grid-template-columns:62px minmax(0,1fr);gap:8px}
+  .lane>b{font-size:12px}
+  .st em{display:none}
+  .scrub .top{grid-template-columns:minmax(0,1fr)}
+  .clock{text-align:left}
+  .iph .in{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .hero h1 span,.hero .sub,.hero .cta,.num{opacity:1;transform:none}
+  .scrub{height:auto}.stick{position:static;min-height:0}
+  .ticker .row{flex-wrap:wrap;width:auto}
+}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <a class="logo" href="#top" aria-label="Cue home">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3C10.6 3 3 9.7 3 18c0 4.6 2.3 8.7 6 11.4L7.5 37l8-4.2c1.5.3 3 .5 4.5.5 9.4 0 17-6.7 17-15S29.4 3 20 3z" fill="currentColor"/><circle cx="20" cy="18" r="8.5" fill="none" stroke="var(--tomato)" stroke-width="2.6"/><path d="M20 18V12.5M20 18l-4 2.6" stroke="var(--tomato)" stroke-width="2.6" stroke-linecap="round"/></svg>
+    Cue
+  </a>
+  <div class="links"><a href="#how">How it works</a><a href="#plan">The plan</a><a href="#live">Live</a><a href="#log">Changelog</a></div>
+  <a class="btn go js-start" href="#top">Text Cue</a>
+</nav>
+
+<header class="hero" id="top">
+  <svg class="garland" id="garland" aria-hidden="true"></svg>
+  <div class="in">
+    <div>
+      <h1 aria-label="Christmas dinner, cued by text."><span style="--i:0">Christmas</span> <span style="--i:1">dinner,</span> <span style="--i:2">cued</span> <span style="--i:3">by</span> <span style="--i:4">text.</span></h1>
+      <p class="sub">Text Cue what you're cooking and when you want to eat. It texts you every step right when it's due.</p>
+      <div class="cta">
+        <a class="btn go js-start" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.6 1.4 4.9 3.6 6.5L5 21.5l4-2.1c1 .2 2 .4 3 .4 5.5 0 10-3.8 10-8.5S17.5 3 12 3z" fill="currentColor"/></svg>Text Cue</a>
+        <a class="btn ghost js-demo" href="#practice">Try the demo</a>
+      </div>
+      <p class="num"><small>Cue's number</small><span class="js-num">Number coming soon</span></p>
+    </div>
+    <div class="stage">
+      <svg class="dial" viewBox="0 0 600 600" aria-hidden="true">
+        <circle cx="300" cy="300" r="290" fill="var(--tomato-d)"/>
+        <circle cx="300" cy="300" r="250" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="2"/>
+        <g id="ticks" stroke="currentColor" stroke-opacity=".35" stroke-linecap="round"></g>
+        <g class="hand"><path d="M300 300 L300 70" stroke="var(--saffron)" stroke-width="5" stroke-linecap="round"/><circle cx="300" cy="300" r="10" fill="var(--saffron)"/></g>
+        <text x="300" y="44" text-anchor="middle" fill="currentColor" fill-opacity=".6" font-family="Unbounded,sans-serif" font-size="18" font-weight="700">7:00 PM</text>
+      </svg>
+      <svg class="steam" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M60 400c-30-60 40-90 10-150s30-90 0-140"/><path d="M150 400c30-60-40-100-5-160s-25-90 5-150"/><path d="M260 400c-25-70 45-90 10-160s30-80 0-140"/><path d="M345 400c30-60-35-90 0-150s-25-90 5-140"/>
+      </svg>
+      <div class="phone" role="img" aria-label="An iMessage conversation with Cue. The cook sends a menu and an eat time, Cue replies with a plan, then texts each step when it's due, and moves everything back 20 minutes when the cook says they're running late.">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="banner" id="banner"><div class="app"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4C7 4 3 7.4 3 11.6c0 2.3 1.2 4.4 3.2 5.8L5.6 20l3.6-1.9c.9.2 1.8.3 2.8.3 5 0 9-3.4 9-7.6S17 4 12 4z" fill="#fff"/></svg></div><div style="flex:1"><div class="t"><b>Cue</b><span>now</span></div><p id="bannerTxt"></p></div></div>
+          <div class="sbar"><span id="sclock">1:12</span><span class="ic"><i style="width:3px;height:5px"></i><i style="width:3px;height:7px"></i><i style="width:3px;height:9px"></i><i style="width:3px;height:11px"></i><i style="width:22px;height:11px;border-radius:3px;margin-left:4px;background:none;border:1.5px solid #000;position:relative"></i></span></span></div>
+          <div class="head"><div class="av"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="none" stroke="#fbf3e6" stroke-width="3"/><path d="M20 20v-6M20 20l-4.5 3" stroke="#fbf3e6" stroke-width="3" stroke-linecap="round"/></svg></div><b>Cue &rsaquo;</b></div>
+          <div class="thread" id="thread"></div>
+          <div class="bar"><div class="plus">+</div><div class="field" id="field"><span id="ftxt">iMessage</span><span class="send"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 19V5M6 11l6-6 6 6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="ticker" aria-label="Dishes Cue knows"><div class="row" id="tick"></div></div>
+
+<section class="how wrap" id="how">
+  <h2>No app. No login. Just a conversation.</h2>
+  <div class="lines">
+    <div class="ln"><div><h3>Tell it the menu.</h3><p>Write it the way you'd text a friend. Jollof for thirty sits happily next to a roast turkey.</p></div><div class="vis"><div class="bub">jollof for 30, chicken, moi moi, dodo. eat at 7</div></div></div>
+    <div class="ln"><div><h3>It works backwards.</h3><p>Cue starts at the moment you sit down and plans every pot back from there, so everything lands hot at the same time.</p></div><div class="vis"><svg class="mini" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="4"/><path d="M60 14 A46 46 0 1 0 104 52" fill="none" stroke="var(--tomato)" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 10"/><g class="hand"><path d="M60 60V22" stroke="var(--tomato)" stroke-width="5" stroke-linecap="round"/></g><circle cx="60" cy="60" r="6" fill="currentColor"/></svg></div></div>
+    <div class="ln"><div><h3>It texts each step when it's due.</h3><p>The text arrives by itself, right on time, with how long the step takes. You just cook.</p></div><div class="vis"><div class="note"><div class="app"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 4C7 4 3 7.4 3 11.6c0 2.3 1.2 4.4 3.2 5.8L5.6 20l3.6-1.9c.9.2 1.8.3 2.8.3 5 0 9-3.4 9-7.6S17 4 12 4z" fill="#fff"/></svg></div><div><b>Cue</b><p>4:10 PM · Jollof: blend the peppers (15 min)</p></div></div></div></div>
+  </div>
+  <div class="cmds" id="cmds"><b>While you cook, just reply:</b></div>
+</section>
+
+<section class="scrub" id="plan">
+  <div class="stick">
+    <div class="top">
+      <div><h2>Dinner at 7. Here's the day, backwards.</h2><p class="lead">Scroll to watch Cue plan from the moment you eat back to the first chop. Passive steps, like steaming, are striped.</p></div>
+      <div class="clock"><small id="clockLbl">Dinner</small><span id="bigclock">7:00 PM</span></div>
+    </div>
+    <div class="chart" id="chart"></div>
+    <div class="cap"><p id="cap">Start at 3:05 PM. 17 steps, each one texted when it's due.</p><button class="btn" id="late" type="button">Reply LATE 20 at 4:20 PM</button></div>
+  </div>
+</section>
+
+<section class="prac" id="practice">
+  <div class="wrap in">
+    <div>
+      <h2>Try a whole dinner in a few minutes.</h2>
+      <p class="lead">Text DEMO and watch a full Christmas dinner play out, sped up. Reply LATE 20 halfway through and feel the reshuffle.</p>
+      <a class="btn go js-demo" href="#practice">Text DEMO</a>
+      <p class="soon js-soon">Number coming soon</p>
+    </div>
+    <div class="clocks" aria-label="Practice mode runs the plan sped up">
+      <div class="ck"><small>Real time</small><b id="rt">0:00</b></div>
+      <div class="ck"><small>Plan time</small><b id="pt">4:00 PM</b></div>
+      <div class="ratio"><i id="rbar"></i></div>
+      <div class="ck big"><span class="m cue">[Practice · 1 min = 23 min of cooking]
+Plan time 4:10 PM · Jollof: blend the peppers (15 min)</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="live wrap" id="live">
+  <h2>Cooking right now.</h2>
+  <div class="stats" id="stats"></div>
+  <div class="official"><span class="pulse" aria-hidden="true"></span><span>Official Merry Shipmas count: <b id="off">128</b> real cooks</span></div>
+  <p class="small">Preview numbers. The live page reads them from /stats.json and the event leaderboard, refreshed every 30 seconds.</p>
+</section>
+
+<section class="log wrap" id="log">
+  <h2>A new version every day.</h2>
+  <div class="vers" id="vers"></div>
+</section>
+
+<section class="iph">
+  <div class="wrap in">
+    <svg viewBox="0 0 120 220" aria-hidden="true"><rect x="6" y="6" width="108" height="208" rx="26" fill="none" stroke="var(--cream)" stroke-width="5"/><rect x="44" y="16" width="32" height="10" rx="5" fill="var(--cream)"/><rect x="20" y="62" width="58" height="22" rx="11" fill="#e9e9eb"/><rect x="40" y="94" width="62" height="22" rx="11" fill="#0a84ff"/><rect x="20" y="126" width="70" height="34" rx="12" fill="#e9e9eb"/></svg>
+    <div>
+      <h2>Works best on iPhone.</h2>
+      <p>Cue lives in iMessage. From an iPhone anywhere in the world it's a normal iMessage. From other phones it's an SMS to a US number, and your carrier may charge for that. Outside the US and Canada, Android phones may not get the texts at all.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p class="big">Christmas dinner, on time. By text.</p>
+  <div class="cta"><a class="btn go js-start" href="#top">Text Cue</a><a class="btn ghost js-demo" href="#practice">Try the demo</a></div>
+  <div class="base"><span>Built for Merry Shipmas · Linq challenge</span><span>We don't store your phone number. Text DELETE anytime.</span></div>
+</footer>
+
+
+<script>
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=m=>{m=((m%1440)+1440)%1440;let h=Math.floor(m/60),mm=m%60;const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap};
+const fmtS=m=>fmt(m).replace(/ [AP]M/,'');
+
+/* number config: the server fills CFG.number (E.164). Empty shows the 'Number coming soon' state */
+const CFG={number:null};
+const pretty=n=>n.replace(/^\+1(\d{3})(\d{3})(\d{4})$/,'+1 ($1) $2-$3');
+function setCTA(){
+  const n=CFG.number;
+  document.querySelectorAll('.js-start,.js-demo').forEach(a=>{
+    const body=a.classList.contains('js-demo')?'DEMO':'START';
+    if(n){a.href='sms:'+n+'?&body='+body;a.removeAttribute('aria-disabled')}
+    else{a.href=a.classList.contains('js-demo')?'#practice':'#top';a.setAttribute('aria-disabled','true')}
+  });
+  document.querySelectorAll('.js-num').forEach(e=>e.textContent=n?pretty(n):'Number coming soon');
+  document.querySelectorAll('.js-soon').forEach(e=>e.textContent=n?pretty(n):'Number coming soon');
+}
+setCTA();
+
+/* nav */
+const nav=$('#nav');
+const onNav=()=>nav.classList.toggle('solid',scrollY>innerHeight*.6);
+addEventListener('scroll',onNav,{passive:true});onNav();
+
+/* garland */
+const gsv=$('#garland');
+function garland(){
+  const w=gsv.clientWidth||innerWidth,span=w<700?170:260,n=Math.max(2,Math.round(w/span)),seg=w/n,sag=w<700?22:30,cols=['#f6b93b','#fbf3e6','#7fd1a6','#ffd9a0'];
+  let wire='',bulbs='',k=0;
+  for(let i=0;i<n;i++){
+    const x0=i*seg,x1=x0+seg,cx=x0+seg/2;
+    wire+=`M${x0} 8 Q${cx} ${8+sag*2} ${x1} 8 `;
+    const per=Math.max(3,Math.round(seg/48));
+    for(let j=1;j<per;j++){
+      const t=j/per,x=(1-t)**2*x0+2*(1-t)*t*cx+t*t*x1,y=(1-t)**2*8+2*(1-t)*t*(8+sag*2)+t*t*8;
+      const c=cols[k++%4];
+      bulbs+=`<g class="b" style="--d:${(1.8+((k*37)%13)/10).toFixed(1)}s;--dl:${((k*53)%20)/10}s"><rect x="${x-2.5}" y="${y}" width="5" height="5" rx="1" fill="#3b2a22"/><ellipse cx="${x}" cy="${y+12}" rx="5" ry="7.5" fill="${c}"/></g>`;
+    }
+  }
+  gsv.setAttribute('viewBox',`0 0 ${w} 90`);
+  gsv.innerHTML=`<path d="${wire}" fill="none" stroke="#3b2a22" stroke-width="2"/>`+bulbs;
+}
+const gro=new ResizeObserver(garland);gro.observe(gsv);
+
+/* dial ticks */
+let tk='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=i%5?262:252,r2=274;tk+=`<line x1="${300+r1*Math.sin(a)}" y1="${300-r1*Math.cos(a)}" x2="${300+r2*Math.sin(a)}" y2="${300-r2*Math.cos(a)}" stroke-width="${i%5?2:4}"/>`}
+$('#ticks').innerHTML=tk;
+
+/* ticker */
+const dishes=['Jollof rice','Roast turkey','Moi moi','Gravy','Dodo','Roast potatoes','Egusi soup','Pigs in blankets','Puff puff','Glazed ham','Fried rice','Brussels sprouts','Chapman','Christmas pudding'];
+const tr=dishes.map(d=>`<span>${d}</span>`).join('');
+$('#tick').innerHTML=tr+tr;
+
+/* commands */
+const cmds=[['DONE','ticks the step'],['LATE 20','moves everything later'],['NEXT','what comes next'],['PLAN','the rest of the day'],['STOP','no more texts']];
+$('#cmds').insertAdjacentHTML('beforeend',cmds.map(c=>`<div class="cmd"><code>${c[0]}</code><span>${c[1]}</span></div>`).join(''));
+
+/* phone conversation (copy from SPEC section 7) */
+const PLAN=`Here's your plan for 7:00 PM 🍽️
+
+Now: soak the beans for the moi moi.
+
+Start at 3:05 PM.
+3:05 Chicken: season and marinate
+3:20 Moi moi: peel the soaked beans
+4:10 Jollof: blend the peppers
+4:10 Moi moi: blend the beans
+4:25 Jollof: fry the pepper base
+4:25 Moi moi: mix in oil and stock
+4:35 Moi moi: fill the leaves
+4:55 Moi moi: start steaming
+...and 9 more
+7:00 Eat!
+
+I assumed 30 servings and 30 pieces of chicken. Reply to change.
+Chicken is safe at 74°C in the thickest part.
+
+17 steps. I'll text each one when it's due.
+Reply OK to start, or tell me what to change.`;
+const SCRIPT=[
+  {me:'jollof for 30, chicken, moi moi, dodo. eat at 7'},
+  {cue:PLAN,wait:1600},
+  {me:'ok'},
+  {cue:"You're on. First text at 3:05 PM.\nReply DONE after each step, LATE 15 if you fall behind, or NEXT anytime."},
+  {at:905,cue:'3:05 PM · Chicken: season and marinate (15 min)\nReply DONE when finished'},
+  {me:'done',from:918},
+  {cue:'✅ Nice. Next at 3:20 PM: Moi moi, peel the soaked beans.'},
+  {at:970,cue:"4:10 PM\n· Jollof: blend the peppers (15 min)\n· Moi moi: blend the beans with peppers and onion (15 min)\nTwo at once. If someone's helping, hand them the moi moi."},
+  {me:'running 20 min late',from:980},
+  {cue:'Moved everything back 20 min. Dinner is now 7:20 PM.\nNext at 4:45 PM: Jollof, fry the pepper base.'},
+  {at:1160,cue:"7:20 PM. Time to eat 🎉 Merry Christmas!\n17 steps, on time. Reply with a photo of the table if you want, I'd love to see it."}
+];
+const th=$('#thread'),fld=$('#field'),ftxt=$('#ftxt'),sclock=$('#sclock'),ban=$('#banner'),banT=$('#bannerTxt');
+let vis=true,clockNow=792;
+const add=(cls,txt)=>{const d=document.createElement('div');d.className=cls;if(txt!=null)d.textContent=txt;th.appendChild(d);th.scrollTop=th.scrollHeight;return d};
+const setClock=m=>{clockNow=m;sclock.textContent=fmtS(m)};
+const stamp=m=>{const s=add('stamp');s.innerHTML='<b>Today</b> '+fmt(m)};
+async function wait(ms){const end=performance.now()+ms;while(performance.now()<end){await sleep(Math.min(120,end-performance.now()));while(!vis)await sleep(200)}}
+async function jump(to){const from=clockNow,steps=24;for(let i=1;i<=steps;i++){setClock(Math.round(from+(to-from)*(1-(1-i/steps)**3)));await wait(45)}}
+async function typeIn(t){fld.classList.add('on');for(let i=1;i<=t.length;i++){ftxt.innerHTML='';ftxt.textContent=t.slice(0,i);ftxt.insertAdjacentHTML('beforeend','<span class="caret"></span>');await wait(t.length>12?38:90)}await wait(380)}
+function staticThread(){th.classList.add('free');setClock(1160);SCRIPT.forEach(s=>{if(s.at)stamp(s.at);if(s.me)add('m me',s.me);if(s.cue)add('m cue',s.cue)});th.scrollTop=0}
+async function play(){
+  for(;;){
+    th.innerHTML='';setClock(792);stamp(792);
+    let lastDlv=null;
+    for(const s of SCRIPT){
+      if(s.from){await jump(s.from);}
+      if(s.at){await wait(700);await jump(s.at);banT.textContent=s.cue.split('\n')[0];ban.classList.add('show');await wait(2300);ban.classList.remove('show');await wait(300);stamp(s.at);add('m cue',s.cue);await wait(1500);continue}
+      if(s.me){await typeIn(s.me);fld.classList.remove('on');ftxt.textContent='iMessage';if(lastDlv)lastDlv.remove();add('m me',s.me);lastDlv=add('dlv','Delivered');await wait(500);continue}
+      if(s.cue){await wait(400);const t=add('typing');t.innerHTML='<i></i><i></i><i></i>';await wait(s.wait||1200);t.remove();add('m cue',s.cue);await wait(s.cue.length>300?3600:1700)}
+    }
+    await wait(5000);
+    th.style.transition='opacity .6s';th.style.opacity=0;await wait(700);th.style.opacity=1;
+  }
+}
+if(RM)staticThread();else{
+  const pio=new IntersectionObserver(e=>{vis=e[0].isIntersecting},{threshold:.15});pio.observe($('.phone'));
+  play();
+}
+
+/* scrub timeline */
+const D=[
+ {k:'Chicken',c:'#f6e7cf',s:[[905,115,'Season and marinate',1],[1020,35,'Boil with onion and seasoning',1],[1065,60,'Fry until golden, 3 batches',0]]},
+ {k:'Moi moi',c:'#f59f94',s:[[920,40,'Peel the soaked beans',0],[970,15,'Blend the beans',0],[985,10,'Mix in oil and stock',0],[995,20,'Fill the leaves',0],[1015,55,'Steam',1],[1070,10,'Rest',1]]},
+ {k:'Jollof',c:'#ff7a45',s:[[970,15,'Blend the peppers',0],[985,55,'Fry the pepper base',0],[1040,5,'Add stock',0],[1045,10,'Wash the rice',0],[1055,55,'Cover, cook on low',1],[1110,10,'Rest, covered',1]]},
+ {k:'Dodo',c:'#f6b93b',s:[[1105,25,'Peel and slice',0],[1130,10,'Fry the plantain',0]]}
+];
+const A0=900,A1=1180,pct=m=>((m-A0)/(A1-A0)*100).toFixed(3)+'%';
+const steps=[];
+const ch=$('#chart');
+let html='<div class="axis"><span></span><div class="tk">'+[900,960,1020,1080,1140].map(m=>`<span style="left:${pct(m)}">${fmt(m).replace(':00','')}</span>`).join('')+'</div></div>';
+D.forEach((d,di)=>{html+=`<div class="lane"><b>${d.k}</b><div class="trk">`+d.s.map((s,si)=>{steps.push({di,si,t:s[0],m:s[1],l:s[2],k:d.k});return `<div class="st${s[3]?' p':''}" id="s${di}_${si}" style="--c:${d.c};left:${pct(s[0])};width:calc(${pct(A0+s[1])} - 3px)" title="${fmt(s[0])} · ${d.k}: ${s[2]}"><em>${s[1]>=25?s[2]:''}</em></div>`}).join('')+'</div></div>'});
+ch.innerHTML=html+'<div class="eat" id="eat"><span>Eat 7:00</span></div><div class="nowl" id="nowl"></div><div class="ph" id="ph"><span id="phl">7:00 PM</span></div>';
+steps.forEach(s=>s.el=document.getElementById('s'+s.di+'_'+s.si));
+const eat=$('#eat'),ph=$('#ph'),phl=$('#phl'),big=$('#bigclock'),cap=$('#cap'),clbl=$('#clockLbl'),nowl=$('#nowl');
+let late=0;
+const shift=s=>s.t>=980?late:0;
+function trkBox(){const t=ch.querySelector('.trk');return [t.offsetLeft,t.offsetWidth]}
+function posX(m){const [l,w]=trkBox();return l+(m-A0)/(A1-A0)*w}
+function place(){
+  steps.forEach(s=>s.el.style.left=pct(s.t+shift(s)));
+  eat.style.left=posX(1140+late)+'px';eat.firstChild.textContent='Eat '+fmtS(1140+late);
+  nowl.style.left=posX(980)+'px';nowl.classList.toggle('on',late>0);
+}
+let tNow=1140;
+function scrub(){
+  const sec=$('#plan'),r=sec.getBoundingClientRect(),span=r.height-innerHeight;
+  const p=RM||span<=0?1:Math.min(1,Math.max(0,-r.top/span));
+  const end=1140+late,start=905;
+  tNow=Math.round(end-p*(end-start));
+  ph.style.left=posX(tNow)+'px';phl.textContent=fmt(tNow);
+  let earliest=null;
+  steps.forEach(s=>{const st=s.t+shift(s),on=st>=tNow;s.el.classList.toggle('lit',on);s.el.classList.remove('now');if(on&&(!earliest||st<earliest.st||(st===earliest.st&&s.di<earliest.s.di)))earliest={s,st}});
+  if(p>=.999){big.textContent=fmt(start);clbl.textContent='First step';cap.textContent=late?'Moved everything back 20 min. Dinner is now '+fmt(end)+'.':'Start at 3:05 PM. 17 steps, each one texted when it\'s due.'}
+  else if(p<=.01){big.textContent=fmt(end);clbl.textContent='Dinner';cap.textContent='Cue starts here, at '+fmt(end)+', and plans backwards.'}
+  else{big.textContent=fmt(tNow);clbl.textContent='Planning back to';if(earliest){earliest.s.el.classList.add('now');cap.textContent=fmt(earliest.st)+' · '+earliest.s.k+': '+earliest.s.l.toLowerCase()+' ('+earliest.s.m+' min)'}}
+}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;scrub()})};
+addEventListener('scroll',req,{passive:true});
+const cro=new ResizeObserver(()=>{place();scrub()});cro.observe(ch);
+place();scrub();
+const lb=$('#late');
+lb.addEventListener('click',()=>{late=late?0:20;lb.classList.toggle('on',!!late);lb.textContent=late?'Undo':'Reply LATE 20 at 4:20 PM';place();scrub();if(late)cap.textContent='Moved everything back 20 min. Dinner is now 7:20 PM. Next at 4:45 PM: Jollof, fry the pepper base.'});
+
+/* practice clocks: true ratio, 1 real minute = 23 plan minutes */
+const rt=$('#rt'),pt=$('#pt'),rbar=$('#rbar'),P0=960,PLEN=180,RATIO=23,REAL=PLEN/RATIO*60;
+let t0=performance.now();
+function tickP(){
+  let s=(performance.now()-t0)/1000;if(s>REAL){t0=performance.now();s=0}
+  rt.textContent=Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  pt.textContent=fmt(P0+Math.floor(s*RATIO/60));
+  rbar.style.width=(s/REAL*100).toFixed(2)+'%';
+}
+if(RM){rt.textContent='7:49';pt.textContent='7:00 PM';rbar.style.width='100%'}else setInterval(tickP,250);
+
+/* live counters (preview numbers; real page: fetch('/stats.json') every 30 s) */
+const STATS=[['realCooks',128,'cooks'],['plansCreated',164,'dinners planned'],['stepsTexted',2310,'steps texted'],['countries',9,'countries']];
+const odo=n=>n.toLocaleString('en-US').split('').map(c=>/\d/.test(c)?`<span class="d"><i style="transform:translateY(-${c*10}%)">${[...Array(10).keys()].map(k=>`<b>${k}</b>`).join('')}</i></span>`:`<span>${c}</span>`).join('');
+$('#stats').innerHTML=STATS.map(s=>`<div class="stat"><div class="odo" id="o_${s[0]}" aria-label="${s[1].toLocaleString('en-US')}">${odo(s[1])}</div><p>${s[2]}</p></div>`).join('');
+function roll(){document.querySelectorAll('.odo .d i').forEach((el,i)=>{const fin=el.style.transform;el.style.transition='none';el.style.transform='translateY(0)';el.offsetHeight;el.style.transition='';el.style.transitionDelay=(i%5)*90+'ms';el.style.transform=fin})}
+if(!RM){const lio=new IntersectionObserver(e=>{if(e[0].isIntersecting){roll();lio.disconnect()}},{threshold:.4});lio.observe($('#stats'))}
+
+/* changelog (real page: read from CHANGELOG.md / changelog.json) */
+const LOG=[
+  {v:'v1.0',d:'Wed Dec 16',tag:'Today',it:['Text a menu and an eat time. Cue sends back a plan that works backwards from dinner.','Each step arrives by text when it\'s due. Reply DONE, LATE 20, NEXT or PLAN.','Text DEMO to watch a whole dinner play out, sped up.']},
+  {v:'v2.0',d:'Thu Dec 17',tag:'Next',it:['Helpers join with a code and take a dish.','Run late on one dish only, like "late on rice 10".','Ahead of time? Reply PULL 15 to move everything earlier.']}
+];
+$('#vers').innerHTML=LOG.map(l=>`<div class="ver${l.tag==='Next'?' planned':''}"><div><h3>${l.v}</h3><p class="d">${l.d}</p><span class="tag${l.tag==='Next'?' next':''}">${l.tag==='Next'?'Planned':'Shipped today'}</span></div><ul>${l.it.map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('');
+/* scroll reveal: groups stagger their items */
+if(!RM&&'IntersectionObserver' in window){
+  const groups=['.how h2','.lines .ln','.cmds','.stick .top','.chart','.cap','.prac .in>div:first-child','.clocks>*','.live h2','.stats .stat','.official','.live .small','.log h2','.vers .ver','.iph .in>*','footer .big','footer .cta','footer .base'];
+  const els=[];
+  groups.forEach(g=>document.querySelectorAll(g).forEach((e,i)=>{e.classList.add('rv');e.style.setProperty('--rd',i);els.push(e)}));
+  document.documentElement.classList.add('rv-on');
+  const rio=new IntersectionObserver(es=>{es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');rio.unobserve(x.target)}});els.forEach(e=>{if(!e.classList.contains('in')&&e.getBoundingClientRect().bottom<0){e.classList.add('in');rio.unobserve(e)}})},{threshold:.1});
+  els.forEach(e=>rio.observe(e));
+}
+}
+</script>
+</body>
+</html>

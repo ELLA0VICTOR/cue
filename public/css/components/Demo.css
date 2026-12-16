@@ -1,0 +1,12 @@
+.prac{background:var(--saffron);color:var(--coal);padding-block:var(--section-space)}
+.prac .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+.prac p.lead{font-size:18px;margin:16px 0 28px;max-width:30em}
+.prac .btn.go{background:var(--coal);color:var(--saffron);box-shadow:0 6px 0 #000}
+.clocks{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ck{background:var(--coal);color:var(--cream);border-radius:22px;padding:22px}
+.ck small{display:block;font-size:14px;color:#d8c6b2}
+.ck b{display:block;font:800 clamp(30px,4vw,50px)/1.05 var(--hd);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}
+.ck.big{grid-column:1/-1;background:var(--cream);color:var(--coal);font:15px/1.4 var(--ios);border:2px solid var(--coal)}
+.ck.big .m{background:#e9e9eb;max-width:100%;animation:none;display:inline-block;font-size:15px}
+.ratio{grid-column:1/-1;height:10px;border-radius:9px;background:rgba(33,19,12,.15);overflow:hidden}
+.ratio i{display:block;height:100%;width:0;background:var(--tomato);border-radius:9px}

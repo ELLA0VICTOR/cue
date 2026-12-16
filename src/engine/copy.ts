@@ -322,37 +322,3 @@ export function remainingPlan(steps: ScheduledStep[], style: ClockStyle): string
   if (steps.length > 12) rows.splice(11, 1, `...and ${steps.length - 11} more`);
   return rows.join("\n");
 }
-
-export const landingCopy = {
-  title: `${BRAND.name} · Christmas dinner, on time`,
-  headline: "Christmas dinner, cued by text.",
-  description: `Text ${BRAND.name} what you're cooking and when you want to eat. It texts you every step right when it's due.`,
-  start: `Text ${BRAND.name}`,
-  demoHeadline: "Try it in 5 minutes.",
-  demoDescription: "Watch a whole dinner play out, sped up.",
-  demo: "Text DEMO",
-  numberComing: "Number coming soon",
-  how: "How it works",
-  methods: [
-    "Tell Cue your menu and when you want to eat.",
-    "Cue works backwards to get every dish ready.",
-    "Read the next step on your lock screen as it comes due.",
-  ].map((line) => line.replaceAll("Cue", BRAND.name)),
-  counter: "{cooks} cooks · {plans} dinners planned · {steps} steps texted",
-  official: "Official Merry Shipmas count: {count} real cooks",
-  spots: "Spots are almost gone",
-  changes: "Changelog",
-  deviceTitle: "Works best on iPhone.",
-  deviceCopy: `${BRAND.name} lives in iMessage. From an iPhone anywhere in the world it's a normal iMessage. From other phones it's an SMS to a US number, and your carrier may charge for that.`,
-  byline: "Built for Merry Shipmas · Linq challenge.",
-  privacy: "We don't store your phone number. Text DELETE anytime.",
-  conversationLabel: "Example iMessage conversation",
-  sectionsLabel: "Page sections",
-  conversation: [
-    [true, "jollof for 20, chicken, moi moi, dodo. eat at 7"],
-    [false, "Here's your plan for 7:00 PM 🍽️\n\nStart at 3:05 PM.\n3:05 Chicken: season and marinate\n3:20 Moi moi: peel the soaked beans\n4:10 Jollof: blend the peppers\n…\n7:00 Eat!\n\nReply OK to start, or tell me what to change."],
-    [false, "4:10 PM · Jollof: wash the rice until the water runs clear (10 min)"],
-    [true, "late 20"],
-    [false, `${copy.late(20, "7:20 PM")}\n${copy.next("4:30 PM", "Jollof", "blend the peppers")}`],
-  ] as const,
-} as const;

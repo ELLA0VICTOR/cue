@@ -1,0 +1,9 @@
+nav{position:fixed;inset:0 0 auto;z-index:20;padding:12px var(--gut);display:flex;align-items:center;gap:20px;color:var(--cream);transition:background .3s,color .3s,box-shadow .3s}
+nav.solid{background:var(--bg);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font:800 22px/1 var(--hd);text-decoration:none}
+.logo svg{width:34px;height:34px}
+nav .links{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:15px}
+nav .links a{text-decoration:none;opacity:.85}
+nav .links a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
+nav .btn{min-height:44px;padding:0 18px;font-size:15px;box-shadow:none}
+@media(max-width:760px){nav .links{display:none}nav .btn{margin-left:auto}}

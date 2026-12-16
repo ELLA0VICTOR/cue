@@ -3,15 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { landingRoutes } from "../src/http/landing.ts";
 import { createLeaderboard } from "../src/stats/leaderboard.ts";
 
-const assets = {
-  template: readFileSync("public/index.html", "utf8"), javascript: readFileSync("public/counters.js", "utf8"),
-  css: readFileSync("public/styles.css", "utf8"), openGraph: new Uint8Array(readFileSync("public/og.png")),
-  changelog: readFileSync("CHANGELOG.md", "utf8"),
-};
+const changelog = readFileSync("CHANGELOG.md", "utf8");
 
 function setup(overrides: Partial<Parameters<typeof landingRoutes>[0]> = {}) {
   return landingRoutes({
-    assets, publicBaseUrl: "https://cue.example.test",
+    changelog, publicBaseUrl: "https://cue.example.test",
     stats: async () => ({
       realCooks: 2, plansCreated: 3, practiceRuns: 1, stepsTexted: 7, countries: 2,
       sendsTotal: 11, contacts: 2, updatedAt: "2026-12-25T09:00:00.000Z",
@@ -26,10 +22,18 @@ describe("companion page", () => {
     const root = await (await app.request("/")).text();
     expect(root).toContain("Number coming soon");
     expect(root).not.toContain("sms:");
-    expect(root).toContain("2 cooks · 3 dinners planned · 7 steps texted");
+    expect(root).toContain('data-count="realCooks" data-value="2"');
+    expect(root).toContain('data-count="plansCreated" data-value="3"');
+    expect(root).toContain('data-count="stepsTexted" data-value="7"');
+    expect(root).toContain('data-count="countries" data-value="2"');
+    expect(root).toContain("Updated every 30 seconds.");
+    expect(root).not.toContain("Official Merry Shipmas count");
     expect(root).toContain("https://cue.example.test/og.png");
     expect(root).toContain("v1.0.0");
     expect((await app.request("/og.png")).headers.get("content-type")).toBe("image/png");
+    expect((await app.request("/css/main.css")).headers.get("content-type")).toMatch(/^text\/css/);
+    expect((await app.request("/js/main.js")).status).toBe(200);
+    expect((await app.request("/design/landing.html")).status).toBe(404);
     expect(await (await app.request("/changelog")).text()).toContain("From tester feedback:");
     expect(await (await app.request("/stats.json")).json()).toMatchObject({ sendsTotal: 11, countries: 2, official: null });
   });
@@ -43,7 +47,7 @@ describe("companion page", () => {
     expect(root).toContain(`sms:${phone}?&amp;body=START`);
     expect(root).toContain(`sms:${phone}?&amp;body=DEMO`);
     expect(root).toContain('src="https://app.merryshipmas.com/u.js" data-project="cue"');
-    expect(root).toContain("Official Merry Shipmas count: 18 real cooks");
+    expect(root).toMatch(/Official Merry Shipmas count: <b data-official-count="[^"]*">18<\/b> real cooks/);
     expect(root).not.toContain("Number coming soon");
   });
 });

@@ -1,0 +1,21 @@
+.hero{position:relative;background:var(--tomato);color:var(--cream);overflow:hidden;padding:130px var(--gut) 0;isolation:isolate}
+.garland{position:absolute;inset:64px 0 auto;height:90px;z-index:1;pointer-events:none}
+.garland .b{animation:tw var(--d,2.6s) ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
+@keyframes tw{from{opacity:.4}to{opacity:1}}
+.hero .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center;position:relative;z-index:2}
+.hero h1{font-size:clamp(40px,5.6vw,66px)}
+.hero h1 span{display:inline-block;opacity:0;transform:translateY(.5em) rotate(2deg);animation:up .9s var(--ease-out) forwards;animation-delay:calc(var(--i)*90ms + .15s)}
+@keyframes up{to{opacity:1;transform:none}}
+.hero .sub{font-size:clamp(17px,1.6vw,20px);max-width:34em;margin-top:22px;opacity:0;animation:fade .8s .7s forwards}
+.hero .cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px;opacity:0;animation:fade .8s .85s forwards}
+.num{font:700 clamp(22px,2.6vw,30px)/1.1 var(--hd);margin-top:26px;letter-spacing:.01em;opacity:0;animation:fade .8s 1s forwards}
+.num small{display:block;font:500 14px/1.4 var(--tx);opacity:.8;margin-bottom:6px;letter-spacing:0}
+@keyframes fade{to{opacity:1}}
+.stage{position:relative;display:grid;place-items:center;padding:20px 0 0;min-height:640px}
+.dial{position:absolute;width:min(620px,118%);aspect-ratio:1;left:50%;top:50%;translate:-50% -46%;z-index:-1;color:var(--cream)}
+.dial .hand{transform-origin:300px 300px;animation:ccw 14s linear infinite}
+@keyframes ccw{to{transform:rotate(-360deg)}}
+.steam{position:absolute;inset:auto 0 0;height:70%;z-index:-1;pointer-events:none}
+.steam path{fill:none;stroke:var(--cream);stroke-width:7;vector-effect:non-scaling-stroke;stroke-linecap:round;opacity:0;animation:rise 7s ease-in-out infinite}
+.steam path:nth-child(2){animation-delay:1.8s}.steam path:nth-child(3){animation-delay:3.6s}.steam path:nth-child(4){animation-delay:5.2s}
+@keyframes rise{0%{opacity:0;transform:translateY(60px)}35%{opacity:.12}100%{opacity:0;transform:translateY(-160px)}}

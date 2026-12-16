@@ -1,0 +1,6 @@
+.m{max-width:80%;padding:7px 11px;border-radius:var(--bubble-radius);white-space:pre-line;word-wrap:break-word;animation:pop .38s cubic-bezier(.2,1.2,.3,1) both;transform-origin:bottom left}
+.m.me{align-self:flex-end;background:#0a84ff;color:#fff;transform-origin:bottom right}
+.m.cue{align-self:flex-start;background:#e9e9eb}
+.m+.m.me,.m+.m.cue{margin-top:1px}
+.me+.cue,.cue+.me{margin-top:8px}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(8px)}to{opacity:1;transform:none}}

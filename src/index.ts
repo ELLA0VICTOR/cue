@@ -59,12 +59,9 @@ const inbound = inbox && store && scheduler ? createInboundWorker({
 }) : undefined;
 const telemetry = createTelemetry({ projectId: config.MS_PROJECT_ID, ingestKey: config.MS_INGEST_KEY, dryRun });
 const board = createLeaderboard(config.MS_PROJECT_SLUG);
-const [template, css, javascript, openGraph, changelog] = await Promise.all([
-  readFile("public/index.html", "utf8"), readFile("public/styles.css", "utf8"),
-  readFile("public/counters.js", "utf8"), readFile("public/og.png"), readFile("CHANGELOG.md", "utf8"),
-]);
+const changelog = await readFile("CHANGELOG.md", "utf8");
 app.route("/", landingRoutes({
-  assets: { template, css, javascript, openGraph: new Uint8Array(openGraph), changelog },
+  changelog,
   phone: config.LINQ_PHONE_NUMBER, publicBaseUrl: config.PUBLIC_BASE_URL, slug: config.MS_PROJECT_SLUG,
   stats: () => store?.stats(config.TESTER_HANDLE_HASHES, now()) ?? Promise.resolve(zeroStats()), official: board.get,
 }));
