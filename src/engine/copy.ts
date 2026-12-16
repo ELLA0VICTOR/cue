@@ -15,9 +15,20 @@ export const webPracticeCopy = {
   noSignup: "Runs in your browser. No signup.",
   heading: "Web practice",
   description: "This is a sped-up preview of the iMessage texts Cue sends during dinner.",
-  tryLate: "Try LATE 20 on the plan",
-  reminder: (speed: number, time: string, dish: string, step: string, minutes: number) =>
-    `${copy.practiceHeader(speed)}\nPlan time ${time} · ${dish}: ${step} (${minutes} min)`,
+  menu: "jollof and dodo, eat at 7 PM",
+  chat: "Practice chat with Cue",
+  undo: "Undo",
+  restart: "Start over",
+  unavailable: "The practice couldn't start. Reload the page to try again.",
+  instructions: "Tap OK to start. Try DONE after a reminder arrives, or LATE 20 if you're running behind.",
+  timeline: "See the plan timeline",
+  follow: "Follow the chat to see the schedule change.",
+  dinnerAt: (time: string) => `Dinner at ${time}`,
+  actions: ["OK", "DONE", "LATE 20"],
+  script: "Enable JavaScript to try the chat.",
+  timelineLead: "Scroll through the sample plan. Once the chat starts, the timeline follows its clock.",
+  practiceTitle: "Dinner, step by step.",
+  planClock: "Plan time",
 };
 
 export const luxorPlannerCopy = {

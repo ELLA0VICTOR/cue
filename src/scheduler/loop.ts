@@ -1,4 +1,3 @@
-import { setTimeout as wait } from "node:timers/promises";
 import type { DateTime } from "luxon";
 import { copy } from "../engine/copy.ts";
 import type { Notice } from "../engine/model.ts";
@@ -75,7 +74,7 @@ export function createScheduler(options: {
     const typing = notice.kind === "step" && notice.service === "iMessage" && client.startTyping;
     if (typing) {
       await typing.call(client, notice.chatId).catch(() => undefined);
-      await wait(1500);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
     }
     try {
       if (typing && !(await store.deliveryContext(notice, options.now())).deliverable) return;

@@ -7,15 +7,10 @@ export function PlanTimeline() {
   const percent = (minutes: number) => ((minutes - t.axisStart) / range * 100).toFixed(3) + "%";
   const position = `calc(var(--lane-offset) + (100% - var(--lane-offset)) * ${(t.dinnerTime - t.axisStart) / range})`;
   return (
-    <section class="scrub" id="plan" data-timeline
-      data-axis-start={t.axisStart} data-axis-end={t.axisEnd} data-dinner={t.dinnerTime}
-      data-first={t.start} data-late-at={t.lateAt} data-late-minutes={t.lateMinutes}
-      data-dinner-label={t.dinner} data-first-label={t.first} data-planning-label={t.planning}
-      data-eat-label={t.eat} data-intro={t.intro} data-shifted={t.shifted} data-shifted-next={t.shiftedNext}
-      data-step-caption={t.stepCaption} data-undo={t.undo}>
+    <section class="scrub" id="plan" data-timeline>
       <div class="stick">
         <div class="top" data-reveal="0">
-          <div><SectionHeading text={t.heading} /><p class="lead">{t.lead}</p></div>
+          <div><SectionHeading text={webPracticeCopy.practiceTitle} /><p class="lead">{webPracticeCopy.timelineLead}</p></div>
           <div class="clock"><small data-clock-label>{t.dinner}</small><span data-clock>{clockTime(t.dinnerTime)}</span></div>
         </div>
         <div class="chart" data-chart data-reveal="0">
@@ -35,11 +30,18 @@ export function PlanTimeline() {
             </div></div>
           ))}
           <div class="eat" data-eat style={`left:${position}`}><span>{t.eat}{clockTime(t.dinnerTime).split(" ")[0]}</span></div>
-          <div class="nowl" data-now-line />
           <div class="ph" data-playhead style={`left:${position}`} hidden><span>{clockTime(t.dinnerTime)}</span></div>
         </div>
-        <div class="cap" data-reveal="0"><p data-caption>{t.initialCaption}</p><button class="btn" type="button" data-late hidden>{t.late}</button></div>
+        <div class="cap" data-reveal="0">
+          <p data-caption>{webPracticeCopy.follow}</p>
+          <div class="timeline-actions">
+            <a class="btn" href="#practice">{webPracticeCopy.chat}</a>
+            <button class="btn" type="button" data-practice-action="LATE 20" disabled>{webPracticeCopy.actions[2]}</button>
+            <button class="btn on" type="button" data-practice-action="undo" hidden>{webPracticeCopy.undo}</button>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
+import { webPracticeCopy } from "../../engine/copy.ts";

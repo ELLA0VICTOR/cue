@@ -99,6 +99,7 @@ export function landingRoutes(options: {
     }
     return context.body(stylesheet, 200, { "Content-Type": "text/css; charset=utf-8" });
   });
+  app.get("/js/web-practice.js", serveStatic({ path: "./dist/web-practice.js" }));
   app.get("/js/*", serveStatic({ root: "./public" }));
   app.get("/og.png", serveStatic({ path: "./public/og.png" }));
   app.get("/favicon.svg", serveStatic({ path: "./public/favicon.svg" }));

@@ -1,11 +1,12 @@
 import type { Child } from "hono/jsx";
 import { content } from "./content.ts";
 
-export function Layout({ children, origin, slug, title = content.title }: {
+export function Layout({ children, origin, slug, title = content.title, practice = false }: {
   children: Child;
   origin: string;
   slug?: string;
   title?: string;
+  practice?: boolean;
 }) {
   return (
     <html lang="en">
@@ -28,6 +29,7 @@ export function Layout({ children, origin, slug, title = content.title }: {
         <link rel="stylesheet" href="/css/main.css" />
         {slug && <script defer src="https://app.merryshipmas.com/u.js" data-project={slug} />}
         <script type="module" src="/js/main.js" />
+        {practice && <script type="module" src="/js/web-practice.js" />}
       </head>
       <body>{children}</body>
     </html>

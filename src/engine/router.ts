@@ -9,21 +9,27 @@ import type { ScheduleBuilder } from "../planner/schedule.ts";
 import { shiftSchedule, skipDish } from "../planner/shift.ts";
 import { editDraft, initialPlanReply, menuFollowUp, planDinner } from "./flows/planning.ts";
 import { findDish, markDone, nextReply, remainingReply } from "./flows/cooking.ts";
-import { afterPracticeGap, lastPracticeText, usedPracticeTexts } from "./flows/practice.ts";
+import { afterPracticeGap, lastPracticeText, practiceClock, usedPracticeTexts } from "./flows/practice.ts";
 import { notice, reminders } from "./flows/reminders.ts";
 import type { ContactIdentity, Conversation, ConversationStore, Dinner, NoticeDraft, Turn } from "./model.ts";
 
-export function createEngine(store: ConversationStore, language: LanguageService, build: ScheduleBuilder = scheduleMenu) {
+export function createEngine(
+  store: ConversationStore, language: LanguageService, build: ScheduleBuilder = scheduleMenu,
+  options: { practiceOnConfirm?: boolean } = {},
+) {
   return {
     async receive(identity: ContactIdentity, rawText: string, now: DateTime, eventId?: string): Promise<void> {
       const text = redactHandles(rawText);
       if (!text) return;
-      await store.runTurn(identity, now, (state) => decide(state, text, now, language, build), eventId);
+      await store.runTurn(identity, now, (state) => decide(state, text, now, language, build, options.practiceOnConfirm), eventId);
     },
   };
 }
 
-async function decide(state: Conversation, text: string, now: DateTime, language: LanguageService, build: ScheduleBuilder): Promise<Turn> {
+async function decide(
+  state: Conversation, text: string, now: DateTime, language: LanguageService, build: ScheduleBuilder,
+  practiceOnConfirm = false,
+): Promise<Turn> {
   const contact = { ...state.contact };
   const firstContact = contact.state === "NEW";
   contact.lastSeenAt = now;
@@ -132,6 +138,14 @@ async function decide(state: Conversation, text: string, now: DateTime, language
             plan = refreshed;
             reply(planReply(plan.schedule, contact.clock, contact.city));
           }
+        } else if (practiceOnConfirm) {
+          plan = { ...plan, mode: "practice", status: "cooking", practice: practiceClock(plan.schedule, now) };
+          contact.state = "PRACTICE";
+          const first = formatClock(plan.schedule.startsAt, contact.clock);
+          const confirmation = notice(contact, plan, copy.confirm(first), now);
+          enqueue.push(confirmation, ...reminders(contact, plan, now, [...state.notices, {
+            ...confirmation, status: "pending", attempts: 0, nudged: false,
+          }]));
         } else {
           plan = { ...plan, status: "confirmed" };
           contact.state = "COOKING";

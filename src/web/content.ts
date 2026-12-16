@@ -1,5 +1,5 @@
 import { BRAND } from "../config.ts";
-import { copy, webPracticeCopy } from "../engine/copy.ts";
+import { webPracticeCopy } from "../engine/copy.ts";
 
 export const content = {
   title: `${BRAND.name} · Christmas dinner, on time`,
@@ -30,24 +30,15 @@ export const content = {
     commands: "While you cook, just reply:",
   },
   timeline: {
-    heading: "Dinner at 7. Here's the day, backwards.",
-    lead: "Scroll to watch Cue plan from the moment you eat back to the first chop. Passive steps, like steaming, are striped.",
-    dinner: "Dinner", first: "First step", planning: "Planning back to",
-    eat: "Eat ", initialCaption: "Start at 3:05 PM. 17 steps, each one texted when it's due.",
-    intro: "Cue starts here, at {time}, and plans backwards.",
-    shifted: "Moved everything back 20 min. Dinner is now {time}.",
-    shiftedNext: "Moved everything back 20 min. Dinner is now 7:20 PM. Next at 4:45 PM: Jollof, fry the pepper base.",
-    stepCaption: "{time} · {dish}: {step} ({minutes} min)",
-    late: "Reply LATE 20 at 4:20 PM", undo: "Undo",
+    dinner: "Dinner", eat: "Eat ",
     axisStart: 900, axisEnd: 1180, ticks: [900, 960, 1020, 1080, 1140],
-    start: 905, dinnerTime: 1140, lateAt: 980, lateMinutes: 20,
+    dinnerTime: 1140,
   },
   demo: {
     heading: webPracticeCopy.heading,
     lead: webPracticeCopy.description,
     label: "Practice mode runs the plan sped up",
-    realClock: "Real time", planClock: "Plan time",
-    start: 970, end: 1140, ratio: 23, initialReal: "0:00",
+    realClock: "Real time", planClock: webPracticeCopy.planClock, initialReal: "0:00",
   },
   counters: {
     heading: "Cooking right now.",
@@ -161,17 +152,6 @@ export const plan: readonly PlanLane[] = [
     { start: 1130, minutes: 10, label: "Fry the plantain", passive: false },
   ] },
 ];
-
-export const practiceMessages = [
-  { at: 970, dish: "Jollof", step: "Blend the peppers", minutes: 15 },
-  { at: 985, dish: "Jollof", step: "Fry the pepper base", minutes: 55 },
-  { at: 1015, dish: "Moi moi", step: "Steam", minutes: 55 },
-  { at: 1105, dish: "Dodo", step: "Peel and slice", minutes: 25 },
-  { at: 1130, dish: "Dodo", step: "Fry the plantain", minutes: 10 },
-].map(({ at, dish, step, minutes }) => ({
-  at,
-  text: webPracticeCopy.reminder(content.demo.ratio, clockTime(at), dish, step.toLowerCase(), minutes),
-})).concat({ at: content.demo.end, text: copy.practiceDone });
 
 export const dishes = [
   "Jollof rice",

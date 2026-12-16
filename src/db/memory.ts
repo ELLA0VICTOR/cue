@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { DateTime } from "luxon";
 import type { Contact, ContactIdentity, Conversation, ConversationStore, Dinner, Notice, Turn } from "../engine/model.ts";
 import { overdueCatchUps } from "../scheduler/loop.ts";
@@ -10,11 +9,26 @@ export class MemoryStore implements ConversationStore, OutboxStore {
   readonly outbox = new Map<string, Notice>();
   private total = 0;
 
+  fork(): MemoryStore {
+    const cloned = new MemoryStore();
+    for (const [id, contact] of this.contacts) cloned.contacts.set(id, { ...contact });
+    for (const [id, dinner] of this.plans) {
+      const steps = dinner.schedule.steps.map((step) => ({ ...step }));
+      const overnight = new Set(dinner.schedule.overnightSteps.map((step) => step.id));
+      cloned.plans.set(id, { ...dinner, schedule: {
+        ...dinner.schedule, steps, overnightSteps: steps.filter((step) => overnight.has(step.id)),
+      } });
+    }
+    for (const [id, notice] of this.outbox) cloned.outbox.set(id, { ...notice });
+    cloned.total = this.total;
+    return cloned;
+  }
+
   async runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>): Promise<void> {
     const stored = this.contacts.get(identity.handleHash);
     const contact: Contact = stored
       ? { ...stored, chatId: identity.chatId, service: identity.service, isTester: identity.isTester }
-      : { ...identity, id: randomUUID(), state: "NEW", lastSeenAt: now };
+      : { ...identity, id: crypto.randomUUID(), state: "NEW", lastSeenAt: now };
     const old = this.plans.get(contact.id) ?? null;
     const plan = old && old.status !== "done" && old.status !== "cancelled"
       ? { ...old, schedule: { ...old.schedule, steps: old.schedule.steps.map((step) => ({ ...step })) } }

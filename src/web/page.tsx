@@ -22,7 +22,7 @@ export function Page({ phone, origin, slug, snapshot, official, releases, luxor 
   luxor: PublicLuxorRun | null;
 }) {
   return (
-    <Layout origin={origin} slug={slug}>
+    <Layout origin={origin} slug={slug} practice>
       <Navigation phone={phone} />
       <main>
         <Hero phone={phone} />

@@ -1,14 +1,15 @@
 {
   "name": "cue",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "type": "module",
   "engines": {
     "node": "22.x"
   },
   "scripts": {
-    "dev": "node --env-file-if-exists=.env --import tsx --watch src/index.ts",
-    "build": "tsc -p tsconfig.build.json && esbuild scripts/luxor-runner.ts --bundle --minify --platform=node --format=esm --target=node22 --outfile=dist/luxor-planner.mjs",
+    "dev": "npm run build:practice && node --env-file-if-exists=.env --import tsx --watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json && esbuild scripts/luxor-runner.ts --bundle --minify --platform=node --format=esm --target=node22 --outfile=dist/luxor-planner.mjs && npm run build:practice",
+    "build:practice": "esbuild src/web/practiceBrowser.ts --bundle --minify --platform=browser --format=esm --target=es2022 --outfile=dist/web-practice.js",
     "start": "node --env-file-if-exists=.env dist/src/index.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

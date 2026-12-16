@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { DateTime } from "luxon";
 import { batchSteps } from "../../planner/batch.ts";
 import { copy, formatClock, stepMessage } from "../copy.ts";
@@ -10,7 +9,7 @@ export function notice(
   kind: NoticeDraft["kind"] = "reply", stepIds: string[] = [],
 ): NoticeDraft {
   return {
-    id: randomUUID(), userId: contact.id, planId: plan?.id ?? null,
+    id: crypto.randomUUID(), userId: contact.id, planId: plan?.id ?? null,
     chatId: contact.chatId, service: contact.service, kind, body, stepIds, sendAt,
     practice: Boolean(plan?.practice),
   };

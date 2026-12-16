@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { DateTime } from "luxon";
 import { parseEatTime, parseMenuFallback, resolveEatTime } from "../../planner/parseMenu.ts";
 import type { ParsedMenu } from "../../planner/parseMenu.ts";
@@ -10,8 +9,8 @@ import type { Contact, Dinner } from "../model.ts";
 import { practiceClock } from "./practice.ts";
 
 function assignIds(schedule: Schedule): Schedule {
-  const dishes = new Map(schedule.dishes.map(({ id }) => [id, randomUUID()]));
-  const ids = new Map(schedule.steps.map(({ id }) => [id, randomUUID()]));
+  const dishes = new Map(schedule.dishes.map(({ id }) => [id, crypto.randomUUID()]));
+  const ids = new Map(schedule.steps.map(({ id }) => [id, crypto.randomUUID()]));
   const overnight = new Set(schedule.overnightSteps.map(({ id }) => ids.get(id)));
   const steps = schedule.steps.map((step) => ({
     ...step,
@@ -34,7 +33,7 @@ export async function planDinner(
   if (!eatAt?.isValid || !menu.items.length) return null;
   const schedule = assignIds(await build(menu, eatAt, now, { quietHours: mode === "real" }));
   return {
-    id: randomUUID(), menuRaw: text, menu, mode, schedule, createdAt: now,
+    id: crypto.randomUUID(), menuRaw: text, menu, mode, schedule, createdAt: now,
     status: mode === "practice" ? "cooking" : "draft",
     practice: mode === "practice" ? practiceClock(schedule, now) : undefined,
   };

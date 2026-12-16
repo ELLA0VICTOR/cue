@@ -68,8 +68,10 @@ describe("companion page", () => {
     expect(practice).toBeDefined();
     expect(practice).toMatch(/\btabindex="-1"/i);
     expect(practice).toContain("sped-up preview of the iMessage texts");
-    expect(practice).toContain("Plan time 4:10 PM");
-    expect(practice).toContain('href="#plan">Try LATE 20 on the plan</a>');
+    expect(practice).toContain('role="log" aria-label="Practice chat with Cue"');
+    for (const command of ["OK", "DONE", "LATE 20"]) expect(practice).toContain(`data-practice-action="${command}"`);
+    expect(practice).toContain('href="#plan">See the plan timeline</a>');
+    expect(root).toContain('src="/js/web-practice.js"');
     expect(practice).not.toContain("sms:");
     expect(root).toContain("v1.1.0");
     expect(root).toContain("From tester feedback: @duc-34");

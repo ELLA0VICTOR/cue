@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.2 · December 16, 2026
+
+- From tester feedback: @zhanghui asked for a browser chat. Tap OK, DONE, or LATE 20 in web practice and watch Cue's replies and the plan timeline update together.
+
 ## v1.1.1 · December 16, 2026
 
 - Run the same dinner planner in a disposable Luxor sandbox when configured, with the local planner available whenever the sandbox cannot finish.
