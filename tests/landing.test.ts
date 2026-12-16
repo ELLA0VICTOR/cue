@@ -29,8 +29,10 @@ describe("companion page", () => {
     expect(root).toContain("Updated every 30 seconds.");
     expect(root).not.toContain("Official Merry Shipmas count");
     expect(root).toContain("https://cue.example.test/og.png");
+    expect(root).toContain('href="/favicon.svg"');
     expect(root).toContain("v1.0.0");
     expect((await app.request("/og.png")).headers.get("content-type")).toBe("image/png");
+    expect((await app.request("/favicon.svg")).headers.get("content-type")).toMatch(/^image\/svg\+xml/);
     expect((await app.request("/css/main.css")).headers.get("content-type")).toMatch(/^text\/css/);
     expect((await app.request("/js/main.js")).status).toBe(200);
     expect((await app.request("/design/landing.html")).status).toBe(404);

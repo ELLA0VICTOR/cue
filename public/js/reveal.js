@@ -4,7 +4,7 @@ if ("IntersectionObserver" in window) {
   const targets = [...document.querySelectorAll("[data-reveal]")];
   const root = document.documentElement;
   const show = (target) => {
-    target.classList.add("in");
+    target.setAttribute("data-revealed", "");
     observer.unobserve(target);
   };
   const observer = new IntersectionObserver((entries) => {
@@ -12,7 +12,7 @@ if ("IntersectionObserver" in window) {
       if (entry.isIntersecting) show(entry.target);
     }
     for (const target of targets) {
-      if (!target.classList.contains("in") && target.getBoundingClientRect().bottom < 0) show(target);
+      if (!target.hasAttribute("data-revealed") && target.getBoundingClientRect().bottom < 0) show(target);
     }
   }, { threshold: 0.1 });
 
@@ -21,9 +21,8 @@ if ("IntersectionObserver" in window) {
     root.classList.toggle("rv-on", !motion.matches);
     if (motion.matches) return;
     for (const target of targets) {
-      target.classList.add("rv");
       target.style.setProperty("--rd", target.dataset.reveal);
-      if (!target.classList.contains("in")) observer.observe(target);
+      if (!target.hasAttribute("data-revealed")) observer.observe(target);
     }
   }
 

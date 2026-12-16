@@ -21,6 +21,7 @@ export function Layout({ children, origin, slug, title = content.title }: {
         <meta property="og:image:alt" content={`${content.headline.join(" ")} ${content.socialStep}`} />
         <meta property="og:url" content={`${origin}/`} />
         <link rel="canonical" href={`${origin}/`} />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" />

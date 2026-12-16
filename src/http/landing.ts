@@ -91,6 +91,7 @@ export function landingRoutes(options: {
   });
   app.get("/js/*", serveStatic({ root: "./public" }));
   app.get("/og.png", serveStatic({ path: "./public/og.png" }));
+  app.get("/favicon.svg", serveStatic({ path: "./public/favicon.svg" }));
   return app;
 }
 
