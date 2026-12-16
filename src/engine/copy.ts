@@ -73,7 +73,7 @@ export const helperCopy = {
   ovenDelay: "That delay would clash with another dish in the oven. Ask the host to adjust the plan.",
   late: (minutes: number) => `I moved your remaining steps back ${minutes} min.`,
   lateHost: (name: string, minutes: number, dishes: string) => `${name} moved ${dishes} back ${minutes} min.`,
-  afterDinner: (time: string) => `The last step now ends at ${time}.`,
+  dinnerMoved: (time: string) => `Dinner is now at ${time}.`,
   updates: (on: boolean) => on ? "Helper reminder updates are on." : "Helper reminder updates are off.",
   stepUpdate: (name: string, dish: string) => `${name}'s next task is for ${dish}.`,
   practiceButton: "See a helper take over a dish",

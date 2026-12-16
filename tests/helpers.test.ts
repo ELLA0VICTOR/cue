@@ -104,6 +104,30 @@ describe("shared dinner helpers", () => {
     expect(k.plan().schedule.steps.map(({ startsAt }) => startsAt.toMillis())).toEqual(times);
   });
 
+  it("tells the host the new dinner time when a helper's delay pushes dinner later", async () => {
+    const k = kitchen();
+    await k.invite("dodo, eat at 7 PM");
+    await k.join();
+    await k.send("ada", "dodo");
+    await k.send("host", "OK");
+    await k.send("ada", "LATE 20");
+    expect(k.replies("host").at(-1)).toBe("Ada moved Dodo back 20 min. Dinner is now at 7:20 PM.");
+    await k.send("host", "NEXT");
+    expect(k.replies("host").at(-1)).toBe("Next at 7:20 PM: Eat!");
+    const dinnerNotice = k.store.rows().find(({ kind, status }) => kind === "complete" && status === "pending");
+    expect(dinnerNotice?.sendAt.toFormat("HH:mm")).toBe("19:20");
+  });
+
+  it("reports the dish delay alone when the planned serving time still works", async () => {
+    const k = kitchen();
+    await k.invite();
+    await k.join();
+    await k.send("ada", "jollof");
+    await k.send("host", "OK");
+    await k.send("ada", "LATE 5");
+    expect(k.replies("host").at(-1)).toBe("Ada moved Jollof rice back 5 min.");
+  });
+
   it("handles stale choices without giving a helper another dish by mistake", async () => {
     const k = kitchen();
     await k.invite();

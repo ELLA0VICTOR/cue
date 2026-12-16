@@ -11,7 +11,7 @@ import { editDraft, initialPlanReply, menuFollowUp, planDinner } from "./flows/p
 import { findDish, markDone, nextReply, remainingReply } from "./flows/cooking.ts";
 import { afterPracticeGap, lastPracticeText, practiceClock, usedPracticeTexts } from "./flows/practice.ts";
 import { notice, reminders } from "./flows/reminders.ts";
-import { cookView, dinnerReminders, helperTurn, keepHelpers } from "./flows/helpers.ts";
+import { dinnerReminders, helperTurn, hostCookView, keepHelpers } from "./flows/helpers.ts";
 import type { ContactIdentity, Conversation, ConversationStore, Dinner, NoticeDraft, Turn } from "./model.ts";
 
 export function createEngine(
@@ -44,7 +44,7 @@ async function decide(
   const finish = (): Turn => ({ contact, plan, cancel, enqueue });
   const helper = helperTurn({ ...state, contact }, text, intent, now);
   if (helper) return helper;
-  const remaining = (dinner: Dinner) => nextReply(cookView(dinner), contact, now);
+  const remaining = (dinner: Dinner) => nextReply(hostCookView(dinner), contact, now);
   const scheduleTexts = (dinner: Dinner) => dinnerReminders(contact, dinner, now, state.notices, state.helpers);
 
   function startPractice(dinner: Dinner): void {
@@ -159,21 +159,21 @@ async function decide(
           const timed = scheduleTexts(plan);
           enqueue.push(...timed);
           const first = timed.find(({ userId, kind }) => userId === contact.id && kind === "step")?.sendAt;
-          const time = formatClock((first ?? plan.schedule.eatAt).setZone(contact.tz), contact.clock);
+          const time = formatClock((first ?? hostCookView(plan).schedule.eatAt).setZone(contact.tz), contact.clock);
           reply(!first && plan.helpers?.length ? helperCopy.hostConfirm(time) : copy.confirm(time));
         }
       } else reply(plan ? remaining(plan) : copy.noPlan);
       return finish();
     case "done":
-      reply(plan && plan.status !== "draft" ? markDone(cookView(plan), contact,
+      reply(plan && plan.status !== "draft" ? markDone(hostCookView(plan), contact,
         state.notices.filter(({ userId }) => userId === contact.id), now) : copy.noStep);
       return finish();
     case "next": reply(plan ? remaining(plan) : copy.noPlan); return finish();
-    case "plan": reply(plan ? remainingReply(cookView(plan), contact, now) : copy.noPlan); return finish();
+    case "plan": reply(plan ? remainingReply(hostCookView(plan), contact, now) : copy.noPlan); return finish();
     case "late":
       if (plan && plan.schedule.eatAt.plus({ minutes: intent.minutes }).isValid) {
         plan = { ...plan, schedule: shiftSchedule(plan.schedule, intent.minutes) };
-        const message = copy.late(intent.minutes, formatClock(plan.schedule.eatAt, contact.clock));
+        const message = copy.late(intent.minutes, formatClock(hostCookView(plan).schedule.eatAt, contact.clock));
         if (plan.status === "draft") {
           reply(`${message}\n${planReply(plan.schedule, contact.clock, contact.city)}`);
         } else {

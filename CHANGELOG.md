@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.1 · December 16, 2026
+
+- When a helper runs late and pushes dinner back, Cue tells the host the new serving time.
+
 ## v1.3.0 · December 16, 2026
 
 - From Linq's v4 ask: Let someone finish a task in iMessage. Helpers join with a code, get their own dish reminders, and can text DONE to let the host know.

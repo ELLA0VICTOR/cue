@@ -33,6 +33,12 @@ function latestFinish(plan: Dinner): DateTime {
   }, plan.schedule.eatAt);
 }
 
+export function hostCookView(plan: Dinner): Dinner {
+  if (!plan.helpers) return plan;
+  const view = cookView(plan);
+  return { ...view, schedule: { ...view.schedule, eatAt: latestFinish(plan) } };
+}
+
 function ownedReminders(plan: Dinner, helperId?: string): Dinner {
   const view = cookView(plan, helperId);
   const { steps } = view.schedule;
@@ -229,10 +235,11 @@ export function helperTurn(state: Conversation, text: string, intent: Intent, no
           reply(helperCopy.ovenDelay);
           break;
         }
+        const previousFinish = latestFinish(plan);
         plan = { ...plan, schedule };
         reply(helperCopy.late(intent.minutes) + " " + nextReply(cookView(plan, contact.id), current, now));
         const finish = latestFinish(plan);
-        const after = finish > plan.schedule.eatAt ? " " + helperCopy.afterDinner(formatClock(finish, host.clock)) : "";
+        const after = finish > previousFinish ? " " + helperCopy.dinnerMoved(formatClock(finish, host.clock)) : "";
         tellHost(helperCopy.lateHost(name, intent.minutes, dishNames(assigned)) + after);
         return reschedule();
       }
