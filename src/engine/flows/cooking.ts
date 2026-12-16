@@ -22,7 +22,7 @@ export function remainingReply(plan: Dinner, contact: Contact, now: DateTime): s
   return remainingPlan(pending, contact.clock) || nextReply(plan, contact, now);
 }
 
-export function markDone(plan: Dinner, contact: Contact, notices: Notice[], now: DateTime): string {
+export function markDone(plan: Dinner, contact: Contact, notices: Notice[], now: DateTime, finishedReply?: string): string {
   const last = notices.filter(({ kind, status }) => kind === "step" && status === "sent")
     .sort((a, b) => (b.sentAt ?? b.sendAt).toMillis() - (a.sentAt ?? a.sendAt).toMillis())[0];
   if (!last) return copy.noStep;
@@ -46,11 +46,12 @@ export function markDone(plan: Dinner, contact: Contact, notices: Notice[], now:
     const beans = passive.dishKey === "moi_moi" && passive.seq === 1;
     const acknowledgement = beans ? copy.beansSoaking : copy.passiveStarted;
     const following = beans && next?.dishId === passive.dishId && next.seq === 2
-      ? copy.afterBeanSoak(formatClock(next.startsAt, contact.clock)) : nextReply(plan, contact, now);
+      ? copy.afterBeanSoak(formatClock(next.startsAt, contact.clock))
+      : !next && finishedReply ? finishedReply : nextReply(plan, contact, now);
     return `${acknowledgement} ${following}`;
   }
-  if (!changed) return nextReply(plan, contact, now);
-  if (!next) return copy.doneLast(formatClock(plan.schedule.eatAt, contact.clock));
+  if (!changed) return !next && finishedReply ? finishedReply : nextReply(plan, contact, now);
+  if (!next) return finishedReply ?? copy.doneLast(formatClock(plan.schedule.eatAt, contact.clock));
   return onlyActive && next.kind === "active" && next.startsAt > current && dependenciesFinished(next, plan, current)
     ? copy.doneAhead(next.dishLabel, stepPhrase(next))
     : copy.doneNext(formatClock(next.startsAt, contact.clock), next.dishLabel, stepPhrase(next));

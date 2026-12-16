@@ -15,10 +15,12 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type PlanRow = typeof plans.$inferSelect;
 type OutboxRow = typeof outbox.$inferSelect;
 
-function readContact(row: typeof users.$inferSelect, identity: ContactIdentity): Contact {
+function readContact(row: typeof users.$inferSelect, identity?: ContactIdentity): Contact {
   return {
-    ...identity, id: row.id, state: row.state, tz: row.tz,
-    zoneKnown: row.zoneKnown ?? identity.zoneKnown, clock: row.clock ?? identity.clock,
+    handleHash: row.handleHash, chatId: row.chatId, service: row.service,
+    countryCode: row.countryCode, isTester: row.isTester, ...identity,
+    id: row.id, state: row.state, tz: row.tz,
+    zoneKnown: row.zoneKnown ?? identity?.zoneKnown ?? false, clock: row.clock ?? identity?.clock ?? "12h",
     city: row.city ?? undefined, draft: row.draft ?? undefined,
     lastSeenAt: DateTime.fromJSDate(row.lastSeenAt),
   };
@@ -32,6 +34,7 @@ function readNotice(row: OutboxRow, fallback?: Pick<Contact, "chatId" | "service
     kind: row.kind ?? (row.stepIds.length ? "step" : "reply"),
     sendAt: DateTime.fromJSDate(row.sendAt), body: row.body, stepIds: row.stepIds,
     practice: row.details?.practice ?? false, optionalSuffix: row.details?.optionalSuffix,
+    helperUpdate: row.details?.helperUpdate,
     status: row.status, attempts: row.attempts, nudged: row.nudged,
     claimedAt: row.claimedAt ? DateTime.fromJSDate(row.claimedAt) : undefined,
     sentAt: row.sentAt ? DateTime.fromJSDate(row.sentAt) : undefined,
@@ -50,6 +53,7 @@ async function readPlan(tx: Transaction, row: PlanRow, contact: Contact): Promis
     const library = isDishKey(dish.dishKey) ? dishes[dish.dishKey] : undefined;
     return {
       id: dish.id, key: dish.dishKey, label: dish.label, servings: dish.servings,
+      assigneeUserId: dish.assigneeUserId ?? undefined,
       safety: library?.safety, holdNote: library?.holdNote,
       assumedServings: dish.details?.assumedServings ?? false,
       assumedWeight: dish.details?.assumedWeight, estimated: dish.details?.estimated ?? !library,
@@ -78,6 +82,8 @@ async function readPlan(tx: Transaction, row: PlanRow, contact: Contact): Promis
   const practice = row.details?.practice;
   return {
     id: row.id, mode: row.mode, status: row.status, menuRaw: row.menuRaw,
+    joinCode: row.joinCode ?? undefined, joinExpiresAt: row.details?.joinExpiresAt,
+    helpers: row.details?.helpers, helperUpdates: row.details?.helperUpdates,
     menu: row.details?.menu, schedule, createdAt: at(row.createdAt),
     practice: practice ? {
       speed: row.speed, startedAt: DateTime.fromISO(practice.startedAt, { zone }),
@@ -90,7 +96,9 @@ function noticeValues(draft: NoticeDraft): typeof outbox.$inferInsert {
   return {
     id: draft.id, userId: draft.userId, planId: draft.planId, chatId: draft.chatId,
     service: draft.service, kind: draft.kind, body: draft.body, stepIds: draft.stepIds,
-    sendAt: draft.sendAt.toJSDate(), details: { practice: draft.practice, optionalSuffix: draft.optionalSuffix },
+    sendAt: draft.sendAt.toJSDate(), details: {
+      practice: draft.practice, optionalSuffix: draft.optionalSuffix, helperUpdate: draft.helperUpdate,
+    },
   };
 }
 
@@ -108,14 +116,22 @@ async function savePlan(tx: Transaction, dinner: Dinner, contact: Contact, previ
     zone: schedule.eatAt.zoneName ?? "UTC", requestedEatAt: schedule.requestedEatAt.toISO()!,
     quietHours: schedule.quietHours, tooSoon: schedule.tooSoon, warnings: schedule.warnings, oven: schedule.oven, menu: dinner.menu,
     dryRun: contact.chatId.startsWith(DRY_RUN_CHAT_PREFIX),
+    joinExpiresAt: dinner.joinExpiresAt, helpers: dinner.helpers, helperUpdates: dinner.helperUpdates,
     practice: practice ? { startedAt: practice.startedAt.toISO()!, planOrigin: practice.planOrigin.toISO()! } : undefined,
   };
   const record = {
     menuRaw: dinner.menuRaw, eatAt: schedule.eatAt.toJSDate(), status: dinner.status, details,
-    speed: practice?.speed ?? 1,
+    speed: practice?.speed ?? 1, joinCode: dinner.joinCode ?? null,
   };
   if (previous?.id === dinner.id) {
     await tx.update(plans).set(record).where(eq(plans.id, dinner.id));
+    for (const dish of schedule.dishes) {
+      const old = previous.schedule.dishes.find(({ id }) => id === dish.id);
+      if (old?.assigneeUserId !== dish.assigneeUserId) {
+        await tx.update(planDishes).set({ assigneeUserId: dish.assigneeUserId ?? null })
+          .where(eq(planDishes.id, dish.id));
+      }
+    }
     for (const step of schedule.steps) {
       const old = previous.schedule.steps.find(({ id }) => id === step.id);
       if (old?.status !== step.status || old.startsAt.toMillis() !== step.startsAt.toMillis()
@@ -132,6 +148,7 @@ async function savePlan(tx: Transaction, dinner: Dinner, contact: Contact, previ
   if (schedule.dishes.length) {
     await tx.insert(planDishes).values(schedule.dishes.map((dish) => ({
       id: dish.id, planId: dinner.id, dishKey: dish.key, label: dish.label, servings: dish.servings,
+      assigneeUserId: dish.assigneeUserId,
       details: { assumedServings: dish.assumedServings, assumedWeight: dish.assumedWeight, estimated: dish.estimated },
     })));
   }
@@ -162,7 +179,7 @@ function lease(notice: Notice, includeCancelled = false) {
 
 export function createPostgresStore(db: Database) {
   return {
-    async runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>, eventId?: string): Promise<void> {
+    async runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>, eventId?: string, joinCode?: string): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${identity.handleHash}, 0))`);
         if (eventId) {
@@ -175,27 +192,41 @@ export function createPostgresStore(db: Database) {
           zoneKnown: identity.zoneKnown, clock: identity.clock, service: identity.service,
           countryCode: identity.countryCode, isTester: identity.isTester, lastSeenAt: now.toJSDate(),
         }).onConflictDoNothing({ target: users.handleHash }).returning({ id: users.id });
-        const [row] = await tx.select().from(users).where(eq(users.handleHash, identity.handleHash)).for("update");
+        const [row] = await tx.select().from(users).where(eq(users.handleHash, identity.handleHash)).for("no key update");
         const contact = readContact(row!, identity);
+        const productionChat = !identity.chatId.startsWith(DRY_RUN_CHAT_PREFIX);
+        const owns = eq(plans.ownerUserId, contact.id);
+        const member = sql`${plans.details}->'helpers' @> ${JSON.stringify([{ userId: contact.id }])}::jsonb`;
+        const invite = joinCode ? eq(plans.joinCode, joinCode) : sql`false`;
         const [active] = await tx.select().from(plans).where(and(
-          eq(plans.ownerUserId, contact.id), inArray(plans.status, ["draft", "confirmed", "cooking"]),
-        )).orderBy(desc(plans.createdAt)).limit(1);
-        const previous = active ? await readPlan(tx, active, contact) : null;
+          sql`(${owns} or ((${member} or ${invite}) and coalesce(${plans.details}->>'dryRun', 'false') = ${String(!productionChat)}))`,
+          inArray(plans.status, ["draft", "confirmed", "cooking"]),
+        )).orderBy(sql`case when ${owns} then 0 when ${member} then 1 else 2 end`, desc(plans.createdAt))
+          .limit(1).for("no key update");
+        const [host] = active && active.ownerUserId !== contact.id
+          ? await tx.select().from(users).where(eq(users.id, active.ownerUserId)) : [];
+        const owner = host ? readContact(host) : undefined;
+        const previous = active ? await readPlan(tx, active, owner ?? contact) : null;
         const notices = previous ? (await tx.select().from(outbox).where(and(
           eq(outbox.planId, previous.id), inArray(outbox.status, ["pending", "sending", "sent"]),
         ))).map((item) => readNotice(item, contact)) : [];
         const statePlan = previous
           ? { ...previous, schedule: { ...previous.schedule, steps: previous.schedule.steps.map((step) => ({ ...step })) } }
           : null;
-        const result = await decide({ contact, plan: statePlan, notices });
-        const productionChat = !identity.chatId.startsWith(DRY_RUN_CHAT_PREFIX);
-        const newPlan = result.plan && result.plan.id !== previous?.id;
+        const helperIds = previous?.helpers?.map(({ userId }) => userId) ?? [];
+        const members = helperIds.length ? await tx.select().from(users).where(inArray(users.id, helperIds)) : [];
+        const result = await decide({ contact, plan: statePlan, notices, owner, helpers: members.map((row) => readContact(row)) });
+        const newPlan = !owner && result.plan && result.plan.id !== previous?.id;
         const actuallyPlanned = sql`coalesce(${plans.details}->>'dryRun', 'false') <> 'true'`;
         const [olderPlan] = newPlan && productionChat && !identity.isTester
           ? await tx.select({ id: plans.id }).from(plans)
             .where(and(eq(plans.ownerUserId, contact.id), actuallyPlanned)).limit(1)
           : [];
         if (!result.contact) {
+          if (!owner && previous) await tx.update(outbox).set({ status: "cancelled" }).where(and(
+            eq(outbox.planId, previous.id), inArray(outbox.status, ["pending", "sending"]),
+          ));
+          if (owner && result.plan) await savePlan(tx, result.plan, owner, previous);
           await tx.delete(users).where(eq(users.id, contact.id));
           await tx.update(inboundEvents).set({ processed: true, payload: null }).where(and(
             eq(inboundEvents.processed, false),
@@ -208,21 +239,24 @@ export function createPostgresStore(db: Database) {
             zoneKnown: updated.zoneKnown, city: updated.city ?? null, draft: updated.draft ?? null,
             isTester: updated.isTester, state: updated.state, lastSeenAt: now.toJSDate(),
           }).where(eq(users.id, contact.id));
-          const replacing = previous && result.plan?.id !== previous.id;
+          const replacing = !owner && previous && result.plan?.id !== previous.id;
           if (replacing) {
-            await tx.update(plans).set({ status: "cancelled" }).where(eq(plans.id, previous.id));
-          }
-          if (result.cancel === "all" || (previous && (replacing || result.cancel === "timed"))) {
-            await tx.update(outbox).set({ status: "cancelled" }).where(and(
-              eq(outbox.userId, contact.id), inArray(outbox.status, ["pending", "sending"]),
-              result.cancel === "all" || !previous ? undefined : eq(outbox.planId, previous.id),
-              result.cancel === "timed" && !replacing
-                ? inArray(outbox.kind, ["step", "complete"]) : undefined,
-            ));
+            await tx.update(plans).set({ status: "cancelled", joinCode: null }).where(eq(plans.id, previous.id));
           }
           if (result.plan) {
-            await savePlan(tx, result.plan, updated, previous);
+            await savePlan(tx, result.plan, owner ?? updated, previous);
           }
+        }
+        const activeNotice = inArray(outbox.status, ["pending", "sending"]);
+        if (result.cancel === "all" && !owner) {
+          await tx.update(outbox).set({ status: "cancelled" }).where(and(eq(outbox.userId, contact.id), activeNotice));
+        }
+        if (previous && ((!owner && result.plan?.id !== previous.id) || result.cancel)) {
+          const cancelAll = !owner && (result.cancel === "all" || result.plan?.id !== previous.id);
+          await tx.update(outbox).set({ status: "cancelled" }).where(and(
+            eq(outbox.planId, previous.id), activeNotice,
+            cancelAll ? undefined : sql`(${outbox.kind} in ('step', 'complete') or ${outbox.details}->>'helperUpdate' = 'true')`,
+          ));
         }
         if (result.enqueue.length) {
           await tx.insert(outbox).values(result.enqueue.map(noticeValues));
@@ -298,7 +332,8 @@ export function createPostgresStore(db: Database) {
         nudged: sql<boolean>`coalesce(bool_or(${outbox.nudged}), false)`,
         unanswered: contact ? sql<number>`count(*) filter (where ${outbox.kind} = 'step' and ${outbox.sentAt} > ${contact.lastSeenAt.toISOString()}::timestamptz)::int` : sql<number>`0`,
       }).from(outbox).where(and(
-        eq(outbox.planId, notice.planId), eq(outbox.status, "sent"), isNotNull(outbox.sentAt),
+        eq(outbox.planId, notice.planId), notice.userId ? eq(outbox.userId, notice.userId) : undefined,
+        eq(outbox.status, "sent"), isNotNull(outbox.sentAt),
       )) : [];
       const [lastPractice] = notice.planId && notice.practice ? await db.select({ sentAt: outbox.sentAt }).from(outbox)
         .where(and(eq(outbox.planId, notice.planId), eq(outbox.status, "sent"), isNotNull(outbox.sentAt)))
@@ -313,26 +348,30 @@ export function createPostgresStore(db: Database) {
 
     async settle(notice: Notice, result: DeliveryResult): Promise<void> {
       await db.transaction(async (tx) => {
-        if (notice.userId) await tx.select({ id: users.id }).from(users).where(eq(users.id, notice.userId)).for("update");
+        if (notice.userId) await tx.select({ id: users.id }).from(users).where(eq(users.id, notice.userId)).for("no key update");
+        if (notice.planId) await tx.select({ id: plans.id }).from(plans).where(eq(plans.id, notice.planId)).for("no key update");
         if (result.kind === "sent") {
+          const [leaseRow] = await tx.select({ status: outbox.status }).from(outbox).where(lease(notice, true)).for("update");
+          if (!leaseRow) return;
           const [row] = await tx.update(outbox).set({
             status: "sent", linqMessageId: result.messageId, sentAt: result.at.toJSDate(),
             nudged: result.nudged, lastError: null,
           }).where(lease(notice, true)).returning();
           if (!row) return;
-          if (row.stepIds.length) {
+          const cancelled = leaseRow.status === "cancelled";
+          if (row.stepIds.length && !cancelled) {
             await tx.update(steps).set({ status: "sent" }).where(and(
               eq(steps.status, "pending"), inArray(steps.id, row.stepIds),
             ));
           }
-          if (row.planId && row.kind === "complete") {
+          if (!cancelled && row.planId && row.kind === "complete") {
             const completed = await tx.update(plans).set({ status: "done" }).where(and(
               eq(plans.id, row.planId), inArray(plans.status, ["confirmed", "cooking"]),
             )).returning({ id: plans.id });
             if (completed.length && row.userId) {
               await tx.update(users).set({ state: "DONE" }).where(eq(users.id, row.userId));
             }
-          } else if (row.planId && row.kind === "step") {
+          } else if (!cancelled && row.planId && row.kind === "step") {
             await tx.update(plans).set({ status: "cooking" }).where(and(
               eq(plans.id, row.planId), eq(plans.status, "confirmed"),
             ));

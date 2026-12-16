@@ -20,13 +20,15 @@ let now: DateTime = values.now ? DateTime.fromISO(values.now, { zone: values.tz 
 if (!now.isValid) throw new Error("Use an IANA time zone and an ISO date/time for --now");
 
 const store = new MemoryStore();
-const client = dryRunLinq((body) => console.log(`[${now.toFormat("HH:mm:ss")}] ${BRAND.name}: ${body}`));
+let speaker = "host";
+let multiple = false;
+const client = dryRunLinq((body, chatId) => console.log(`[${now.toFormat("HH:mm:ss")}] ${BRAND.name}${multiple ? " → " + chatId : ""}: ${body}`));
 const planner = values.luxor ? createLuxorPlanner(process.env.LUXOR_API_KEY?.trim()) : undefined;
 if (values.luxor && !process.env.LUXOR_API_KEY?.trim()) throw new Error("LUXOR_API_KEY is required for --luxor");
 const engine = createEngine(store, createLanguageService(), planner?.schedule);
 const scheduler = createScheduler({ store, client, now: () => now, softLimit: Number.MAX_SAFE_INTEGER });
-const identity = contactIdentity({
-  handle: values.handle, chatId: "terminal", service: "iMessage", salt: "cue-terminal-only",
+const identityFor = (who: string) => contactIdentity({
+  handle: who === "host" ? values.handle : who, chatId: who, service: "iMessage", salt: "cue-terminal-only",
   testerHashes: [], defaultTz: values.tz, zoneOverride: values.tz,
 });
 
@@ -58,13 +60,16 @@ if (terminal) lines.prompt();
 for await (const line of lines) {
   const input = line.trim();
   if (input === "/quit") break;
-  if (input.startsWith("/ff ")) {
+  if (/^\/as [a-z][a-z0-9-]{0,23}$/i.test(input)) {
+    speaker = input.slice(4).toLowerCase();
+    multiple = true;
+  } else if (input.startsWith("/ff ")) {
     const ms = fastForwardMs(input.slice(4));
     if (ms === null) console.log("Use /ff 30m, /ff 20s, or /ff 2h15m");
     else await advance(ms);
   } else if (input) {
-    if (!terminal) console.log(`[${now.toFormat("HH:mm:ss")}] You: ${redactHandles(input)}`);
-    await engine.receive(identity, input, now);
+    if (!terminal || multiple) console.log(`[${now.toFormat("HH:mm:ss")}] ${multiple ? speaker : "You"}: ${redactHandles(input)}`);
+    await engine.receive(identityFor(speaker), input, now);
     await scheduler.tick();
   }
   if (terminal) lines.prompt();

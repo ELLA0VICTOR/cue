@@ -69,6 +69,9 @@ describe("companion page", () => {
     expect(practice).toMatch(/\btabindex="-1"/i);
     expect(practice).toContain("sped-up preview of the iMessage texts");
     expect(practice).toContain('role="log" aria-label="Practice chat with Cue"');
+    expect(practice).toContain("See a helper take over a dish");
+    expect(practice).toContain('data-helper-chat="host"');
+    expect(practice).toContain('data-helper-chat="helper"');
     for (const command of ["OK", "DONE", "LATE 20"]) expect(practice).toContain(`data-practice-action="${command}"`);
     expect(practice).toContain('href="#plan">See the plan timeline</a>');
     expect(root).toContain('src="/js/web-practice.js"');

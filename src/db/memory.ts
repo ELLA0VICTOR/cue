@@ -8,6 +8,7 @@ export class MemoryStore implements ConversationStore, OutboxStore {
   readonly plans = new Map<string, Dinner>();
   readonly outbox = new Map<string, Notice>();
   private total = 0;
+  private turns = Promise.resolve();
 
   fork(): MemoryStore {
     const cloned = new MemoryStore();
@@ -24,32 +25,45 @@ export class MemoryStore implements ConversationStore, OutboxStore {
     return cloned;
   }
 
-  async runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>): Promise<void> {
+  runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>, _eventId?: string, joinCode?: string): Promise<void> {
+    const turn = this.turns.then(() => this.applyTurn(identity, now, decide, joinCode));
+    this.turns = turn.catch(() => undefined);
+    return turn;
+  }
+
+  private async applyTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>, joinCode?: string): Promise<void> {
     const stored = this.contacts.get(identity.handleHash);
     const contact: Contact = stored
       ? { ...stored, chatId: identity.chatId, service: identity.service, isTester: identity.isTester }
       : { ...identity, id: crypto.randomUUID(), state: "NEW", lastSeenAt: now };
-    const old = this.plans.get(contact.id) ?? null;
-    const plan = old && old.status !== "done" && old.status !== "cancelled"
+    const available = [...this.plans].filter(([, plan]) => plan.status !== "done" && plan.status !== "cancelled");
+    const [ownerId, old] = available.find(([id]) => id === contact.id)
+      ?? available.find(([, plan]) => plan.helpers?.some(({ userId }) => userId === contact.id))
+      ?? available.find(([, plan]) => joinCode && plan.joinCode === joinCode)
+      ?? [contact.id, null];
+    const owner = ownerId === contact.id ? undefined : [...this.contacts.values()].find(({ id }) => id === ownerId);
+    const plan = old
       ? { ...old, schedule: { ...old.schedule, steps: old.schedule.steps.map((step) => ({ ...step })) } }
       : null;
     const notices = this.rows().filter((row) => row.planId !== null && row.planId === plan?.id);
-    const turn = await decide({ contact, plan, notices });
+    const helpers = [...this.contacts.values()].filter(({ id }) => plan?.helpers?.some(({ userId }) => userId === id));
+    const turn = await decide({ contact, plan, notices, owner, helpers });
     if (!turn.contact) {
       this.contacts.delete(identity.handleHash);
-      this.plans.delete(contact.id);
+      if (!owner) this.plans.delete(contact.id);
       for (const row of this.rows()) if (row.userId === contact.id) this.outbox.delete(row.id);
     } else {
       this.contacts.set(identity.handleHash, turn.contact);
-      for (const row of this.rows()) {
-        if (row.userId !== contact.id || (row.status !== "pending" && row.status !== "sending")) continue;
-        const replaced = plan && row.planId === plan.id && turn.plan?.id !== plan.id;
-        const cancelled = turn.cancel === "all"
-          || (turn.cancel === "timed" && row.planId === plan?.id && row.kind !== "reply");
-        if (replaced || cancelled) row.status = "cancelled";
-      }
-      if (turn.plan) this.plans.set(contact.id, turn.plan);
     }
+    for (const row of this.rows()) {
+      if (row.status !== "pending" && row.status !== "sending") continue;
+      const onPlan = plan && row.planId === plan.id;
+      const replaced = onPlan && !owner && turn.plan?.id !== plan.id;
+      const cancelled = (!owner && turn.cancel === "all" && (onPlan || row.userId === contact.id))
+        || (turn.cancel === "timed" && onPlan && (row.kind !== "reply" || row.helperUpdate));
+      if (replaced || cancelled) row.status = "cancelled";
+    }
+    if (turn.plan) this.plans.set(ownerId, turn.plan);
     for (const row of turn.enqueue) {
       this.outbox.set(row.id, { ...row, status: "pending", attempts: 0, nudged: false });
     }
@@ -101,7 +115,7 @@ export class MemoryStore implements ConversationStore, OutboxStore {
   async deliveryContext(notice: Notice, now: DateTime): Promise<DeliveryContext> {
     const contact = [...this.contacts.values()].find(({ id }) => id === notice.userId);
     const sent = this.rows().filter((row) => row.status === "sent");
-    const steps = sent.filter((row) => row.planId === notice.planId && row.kind === "step");
+    const steps = sent.filter((row) => row.planId === notice.planId && row.userId === notice.userId && row.kind === "step");
     return {
       deliverable: Boolean(this.claimed(notice)),
       recent: sent.flatMap((row) => row.chatId === notice.chatId && row.sentAt && row.sentAt > now.minus({ minutes: 1 })
@@ -118,13 +132,14 @@ export class MemoryStore implements ConversationStore, OutboxStore {
     const row = this.claimed(notice, result.kind === "sent");
     if (!row) return;
     if (result.kind === "sent") {
+      const cancelled = row.status === "cancelled";
       row.status = "sent";
       row.sentAt = result.at;
       row.linqMessageId = result.messageId;
       row.nudged = result.nudged;
       this.total++;
-      const plan = row.userId ? this.plans.get(row.userId) : undefined;
-      if (plan?.id === row.planId) {
+      const plan = [...this.plans.values()].find(({ id }) => id === row.planId);
+      if (plan && !cancelled) {
         for (const step of plan.schedule.steps) {
           if (row.stepIds.includes(step.id) && step.status === "pending") step.status = "sent";
         }

@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import type { DishWeight } from "../planner/dishes.ts";
 import type { Schedule, ScheduleWarning } from "../planner/schedule.ts";
 import type { ParsedMenu } from "../planner/parseMenu.ts";
-import type { Contact, NoticeDraft } from "../engine/model.ts";
+import type { Contact, Dinner, NoticeDraft } from "../engine/model.ts";
 import type { InboundPayload } from "../linq/inbound.ts";
 
 const timestampWithZone = (name: string) => timestamp(name, { withTimezone: true });
@@ -50,6 +50,9 @@ export const plans = pgTable("plans", {
     warnings: ScheduleWarning[];
     oven?: Schedule["oven"];
     menu?: ParsedMenu;
+    joinExpiresAt?: string;
+    helpers?: Dinner["helpers"];
+    helperUpdates?: boolean;
     practice?: { startedAt: string; planOrigin: string };
   }>(),
   createdAt: timestampWithZone("created_at").notNull().defaultNow(),
@@ -93,7 +96,7 @@ export const outbox = pgTable("outbox", {
   chatId: text("chat_id"),
   kind: text("kind", { enum: ["reply", "step", "complete"] }),
   service: text("service", { enum: ["iMessage", "SMS", "RCS"] }),
-  details: jsonb("details").$type<Pick<NoticeDraft, "practice" | "optionalSuffix">>(),
+  details: jsonb("details").$type<Pick<NoticeDraft, "practice" | "optionalSuffix" | "helperUpdate">>(),
   stepIds: uuid("step_ids").array().notNull().default(sql`'{}'::uuid[]`),
   status: text("status", {
     enum: ["pending", "sending", "sent", "failed", "cancelled"],

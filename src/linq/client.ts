@@ -15,10 +15,10 @@ export class LinqSendError extends Error {
   }
 }
 
-export function dryRunLinq(print: (body: string) => void = console.log): LinqClient {
+export function dryRunLinq(print: (body: string, chatId: string) => void = (body) => console.log(body)): LinqClient {
   return {
-    async send({ body, idempotencyKey }) {
-      print(body);
+    async send({ body, chatId, idempotencyKey }) {
+      print(body, chatId);
       return { messageId: `dry-run-${idempotencyKey}` };
     },
   };

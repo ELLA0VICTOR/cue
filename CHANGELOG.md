@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.0 · December 16, 2026
+
+- From Linq's v4 ask: Let someone finish a task in iMessage. Helpers join with a code, get their own dish reminders, and can text DONE to let the host know.
+- See the host and helper chats side by side in web practice.
+
 ## v1.2.0 · December 16, 2026
 
 - Built a one-oven planner with Shelled. Cue schedules temperature changes and uses the roast's resting window when there is room.

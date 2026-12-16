@@ -1,4 +1,4 @@
-import { webPracticeCopy } from "../../engine/copy.ts";
+import { helperCopy, webPracticeCopy } from "../../engine/copy.ts";
 import { content } from "../content.ts";
 import { Bubble } from "./Bubble.tsx";
 import { OvenPracticeForm } from "./OvenPractice.tsx";
@@ -36,6 +36,21 @@ export function Demo() {
             </div>
           </div>
         </div>
+        <details class="helper-practice" data-helper-practice>
+          <summary>{helperCopy.practiceButton}</summary>
+          <div class="helper-practice-threads" data-helper-threads hidden>
+            <div role="region" aria-label={helperCopy.practiceHost} class="web-chat">
+              <h3 class="web-chat-heading">{helperCopy.practiceHost}</h3>
+              <div data-helper-chat="host" class="web-chat-thread" tabIndex={0} />
+            </div>
+            <div role="region" aria-label={helperCopy.practiceHelper} class="web-chat">
+              <h3 class="web-chat-heading">{helperCopy.practiceHelper}</h3>
+              <div data-helper-chat="helper" class="web-chat-thread" tabIndex={0} />
+            </div>
+          </div>
+          <noscript><p>{webPracticeCopy.script}</p></noscript>
+          <p hidden data-helper-error role="alert">{webPracticeCopy.unavailable}</p>
+        </details>
       </div>
     </section>
   );

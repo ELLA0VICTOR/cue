@@ -36,6 +36,17 @@ export interface Dinner {
   schedule: Schedule;
   practice?: { speed: number; startedAt: DateTime; planOrigin: DateTime };
   createdAt: DateTime;
+  joinCode?: string;
+  joinExpiresAt?: string;
+  helpers?: Helper[];
+  helperUpdates?: boolean;
+}
+
+export interface Helper {
+  userId: string;
+  name?: string;
+  ready?: boolean;
+  choices?: string[];
 }
 
 export interface NoticeDraft {
@@ -47,6 +58,7 @@ export interface NoticeDraft {
   kind: "reply" | "step" | "complete";
   body: string;
   optionalSuffix?: string;
+  helperUpdate?: boolean;
   stepIds: string[];
   sendAt: DateTime;
   practice: boolean;
@@ -66,6 +78,8 @@ export interface Conversation {
   contact: Contact;
   plan: Dinner | null;
   notices: Notice[];
+  owner?: Contact;
+  helpers?: Contact[];
 }
 
 export interface Turn {
@@ -76,5 +90,5 @@ export interface Turn {
 }
 
 export interface ConversationStore {
-  runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>, eventId?: string): Promise<void>;
+  runTurn(identity: ContactIdentity, now: DateTime, decide: (state: Conversation) => Promise<Turn>, eventId?: string, joinCode?: string): Promise<void>;
 }

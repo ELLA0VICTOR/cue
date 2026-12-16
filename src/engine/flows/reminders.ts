@@ -1,6 +1,6 @@
 import type { DateTime } from "luxon";
 import { batchSteps } from "../../planner/batch.ts";
-import { copy, formatClock, stepMessage } from "../copy.ts";
+import { copy, formatClock, helperCopy, stepMessage } from "../copy.ts";
 import type { Contact, Dinner, Notice, NoticeDraft } from "../model.ts";
 import { afterPracticeGap, lastPracticeText, planTime, practiceBatches, usedPracticeTexts, wallTime } from "./practice.ts";
 
@@ -15,7 +15,7 @@ export function notice(
   };
 }
 
-export function reminders(contact: Contact, plan: Dinner, now: DateTime, existing: Notice[] = []): NoticeDraft[] {
+export function reminders(contact: Contact, plan: Dinner, now: DateTime, existing: Notice[] = [], finalAt?: DateTime | null, totalSteps?: number): NoticeDraft[] {
   const practice = plan.practice;
   const used = usedPracticeTexts(existing);
   const currentPlanTime = planTime(plan, now);
@@ -42,13 +42,15 @@ export function reminders(contact: Contact, plan: Dinner, now: DateTime, existin
     return notice(contact, plan, body, sendAt, "step", batch.steps.map(({ id }) => id));
   });
 
-  const finish = wallTime(plan, plan.schedule.eatAt);
+  if (finalAt === null) return drafts;
+  const finish = wallTime(plan, finalAt ?? plan.schedule.eatAt);
   const deliverAt = finish < now ? now : finish;
   const when = practice ? afterPracticeGap(deliverAt, previous) : deliverAt;
-  const time = formatClock(plan.schedule.eatAt, contact.clock);
-  const count = plan.schedule.steps.filter((step) => step.status !== "skipped").length;
-  const body = practice ? copy.practiceDone : copy.dinnerDone(time, count, false);
+  const time = formatClock(finalAt ?? plan.schedule.eatAt, contact.clock);
+  const count = totalSteps ?? plan.schedule.steps.filter((step) => step.status !== "skipped").length;
+  const lateDinner = Boolean(finalAt && finalAt > plan.schedule.eatAt);
+  const body = practice ? copy.practiceDone : lateDinner ? helperCopy.lateDinnerDone(time) : copy.dinnerDone(time, count, false);
   const final = notice(contact, plan, body, when, "complete");
-  if (!practice) final.optionalSuffix = copy.dinnerDone(time, count, true).slice(body.length);
+  if (!practice && !lateDinner) final.optionalSuffix = copy.dinnerDone(time, count, true).slice(body.length);
   return [...drafts, final];
 }

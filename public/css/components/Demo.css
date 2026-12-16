@@ -35,3 +35,9 @@
 .oven-practice .ck.big{grid-column:auto}
 .oven-practice ol{margin:0;padding-left:24px}
 .oven-practice li{margin-bottom:12px}
+.helper-practice{grid-column:1/-1}
+.helper-practice summary{cursor:pointer;font-weight:700}
+.helper-practice-threads:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.75rem;margin-top:.75rem}
+.helper-practice .web-chat-heading{margin:0}
+.helper-practice .web-chat{grid-column:auto;min-width:0}
+.helper-practice .web-chat-thread{min-height:11rem;max-height:15rem}

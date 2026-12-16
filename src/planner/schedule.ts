@@ -29,6 +29,7 @@ export interface ScheduledStep {
 }
 
 export interface ScheduledDish {
+  assigneeUserId?: string;
   id: string;
   key: string;
   label: string;

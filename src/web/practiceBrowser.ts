@@ -1,5 +1,6 @@
 import { formatClock, webPracticeCopy } from "../engine/copy.ts";
 import { createWebPractice, practiceAcceleration, practiceStart } from "./practiceSession.ts";
+import { previewHelperHandoff } from "./helperPractice.ts";
 
 type Session = Awaited<ReturnType<typeof createWebPractice>>;
 type Frame = ReturnType<Session["read"]>;
@@ -9,6 +10,27 @@ const timeline = document.querySelector<HTMLElement>("[data-timeline]");
 
 if (practice && timeline) {
   start(practice, timeline).catch(() => { practice.querySelector<HTMLElement>("[data-practice-error]")!.hidden = false; });
+}
+
+const helper = document.querySelector<HTMLDetailsElement>("[data-helper-practice]");
+if (helper) {
+  helper.addEventListener("toggle", async function load() {
+    if (!helper.open) return;
+    helper.removeEventListener("toggle", load);
+    try {
+      for (const { chat, side, text } of await previewHelperHandoff()) {
+        const row = document.createElement("div");
+        const bubble = document.createElement("span");
+        bubble.className = `m ${side}`;
+        bubble.textContent = text;
+        row.append(bubble);
+        helper.querySelector(`[data-helper-chat="${chat}"]`)!.append(row);
+      }
+      helper.querySelector<HTMLElement>("[data-helper-threads]")!.hidden = false;
+    } catch {
+      helper.querySelector<HTMLElement>("[data-helper-error]")!.hidden = false;
+    }
+  });
 }
 
 async function start(practice: HTMLElement, timeline: HTMLElement) {

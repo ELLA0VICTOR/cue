@@ -1,5 +1,5 @@
 import type { DateTime } from "luxon";
-import { copy, formatClock, planReply } from "./copy.ts";
+import { copy, formatClock, helperCopy, planReply } from "./copy.ts";
 import { detectIntent } from "./intents.ts";
 import { redactHandles, stripLinks } from "./language.ts";
 import type { LanguageService } from "./language.ts";
@@ -11,6 +11,7 @@ import { editDraft, initialPlanReply, menuFollowUp, planDinner } from "./flows/p
 import { findDish, markDone, nextReply, remainingReply } from "./flows/cooking.ts";
 import { afterPracticeGap, lastPracticeText, practiceClock, usedPracticeTexts } from "./flows/practice.ts";
 import { notice, reminders } from "./flows/reminders.ts";
+import { cookView, dinnerReminders, helperTurn, keepHelpers } from "./flows/helpers.ts";
 import type { ContactIdentity, Conversation, ConversationStore, Dinner, NoticeDraft, Turn } from "./model.ts";
 
 export function createEngine(
@@ -21,7 +22,9 @@ export function createEngine(
     async receive(identity: ContactIdentity, rawText: string, now: DateTime, eventId?: string): Promise<void> {
       const text = redactHandles(rawText);
       if (!text) return;
-      await store.runTurn(identity, now, (state) => decide(state, text, now, language, build, options.practiceOnConfirm), eventId);
+      const intent = detectIntent(text, now);
+      const joinCode = intent.kind === "join" && /^[A-Z0-9]{6,12}$/.test(intent.code) ? intent.code : undefined;
+      await store.runTurn(identity, now, (state) => decide(state, text, now, language, build, options.practiceOnConfirm), eventId, joinCode);
     },
   };
 }
@@ -39,6 +42,10 @@ async function decide(
   const localNow = () => now.setZone(contact.tz);
   const intent = detectIntent(text, localNow());
   const finish = (): Turn => ({ contact, plan, cancel, enqueue });
+  const helper = helperTurn({ ...state, contact }, text, intent, now);
+  if (helper) return helper;
+  const remaining = (dinner: Dinner) => nextReply(cookView(dinner), contact, now);
+  const scheduleTexts = (dinner: Dinner) => dinnerReminders(contact, dinner, now, state.notices, state.helpers);
 
   function startPractice(dinner: Dinner): void {
     plan = dinner;
@@ -135,7 +142,7 @@ async function decide(
           const menu = plan.menu ?? await language.parseMenu(plan.menuRaw, localNow());
           const refreshed = await planDinner(menu, plan.menuRaw, contact, now, plan.mode, plan.schedule.eatAt, build);
           if (refreshed) {
-            plan = refreshed;
+            plan = keepHelpers(plan, refreshed);
             reply(planReply(plan.schedule, contact.clock, contact.city));
           }
         } else if (practiceOnConfirm) {
@@ -149,18 +156,20 @@ async function decide(
         } else {
           plan = { ...plan, status: "confirmed" };
           contact.state = "COOKING";
-          const timed = reminders(contact, plan, now);
+          const timed = scheduleTexts(plan);
           enqueue.push(...timed);
-          const first = timed[0]?.sendAt ?? plan.schedule.eatAt;
-          reply(copy.confirm(formatClock(first.setZone(contact.tz), contact.clock)));
+          const first = timed.find(({ userId, kind }) => userId === contact.id && kind === "step")?.sendAt;
+          const time = formatClock((first ?? plan.schedule.eatAt).setZone(contact.tz), contact.clock);
+          reply(!first && plan.helpers?.length ? helperCopy.hostConfirm(time) : copy.confirm(time));
         }
-      } else reply(plan ? nextReply(plan, contact, now) : copy.noPlan);
+      } else reply(plan ? remaining(plan) : copy.noPlan);
       return finish();
     case "done":
-      reply(plan && plan.status !== "draft" ? markDone(plan, contact, state.notices, now) : copy.noStep);
+      reply(plan && plan.status !== "draft" ? markDone(cookView(plan), contact,
+        state.notices.filter(({ userId }) => userId === contact.id), now) : copy.noStep);
       return finish();
-    case "next": reply(plan ? nextReply(plan, contact, now) : copy.noPlan); return finish();
-    case "plan": reply(plan ? remainingReply(plan, contact, now) : copy.noPlan); return finish();
+    case "next": reply(plan ? remaining(plan) : copy.noPlan); return finish();
+    case "plan": reply(plan ? remainingReply(cookView(plan), contact, now) : copy.noPlan); return finish();
     case "late":
       if (plan && plan.schedule.eatAt.plus({ minutes: intent.minutes }).isValid) {
         plan = { ...plan, schedule: shiftSchedule(plan.schedule, intent.minutes) };
@@ -169,8 +178,8 @@ async function decide(
           reply(`${message}\n${planReply(plan.schedule, contact.clock, contact.city)}`);
         } else {
           cancel = "timed";
-          reply(`${message}\n${nextReply(plan, contact, now)}`);
-          if (!plan.practice) enqueue.push(...reminders(contact, plan, now, state.notices));
+          reply(`${message}\n${remaining(plan)}`);
+          if (!plan.practice) enqueue.push(...scheduleTexts(plan));
           else if (!enqueue.length) enqueue.push(...reminders(contact, plan, now, state.notices));
         }
       } else reply(copy.noPlan);
@@ -181,15 +190,19 @@ async function decide(
       else {
         plan = { ...plan, schedule: skipDish(plan.schedule, dish.id) };
         cancel = "timed";
-        reply(`${copy.skipped(dish.label)} ${nextReply(plan, contact, now)}`);
+        reply(`${copy.skipped(dish.label)} ${remaining(plan)}`);
         if (plan.status !== "draft" && (!plan.practice || !enqueue.length)) {
-          enqueue.push(...reminders(contact, plan, now, state.notices));
+          enqueue.push(...scheduleTexts(plan));
         }
       }
       return finish();
     }
     case "helper":
     case "join":
+    case "helpers":
+    case "leave":
+    case "give":
+    case "updates":
       reply(copy.help);
       return finish();
     case "menu":
@@ -216,7 +229,7 @@ async function decide(
     const changed = plan?.status === "draft"
       ? await editDraft(text, plan, contact, now, language, build) : null;
     if (changed) {
-      plan = changed;
+      plan = plan ? keepHelpers(plan, changed) : changed;
       reply(initialPlanReply(plan, contact));
     } else {
       const looksLikeMenu = fallback.items.length > 0 && !text.endsWith("?");
