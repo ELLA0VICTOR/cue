@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { parseConfig } from "./config.ts";
 import { createPostgresInbox } from "./db/inbound.ts";
+import { runDatabaseWorker } from "./db/locks.ts";
 import { createPostgresStore } from "./db/queries.ts";
 import { createEngine } from "./engine/router.ts";
 import { createLanguageService } from "./engine/language.ts";
@@ -67,20 +68,34 @@ app.route("/", landingRoutes({
   phone: config.LINQ_PHONE_NUMBER, publicBaseUrl: config.PUBLIC_BASE_URL, slug: config.MS_PROJECT_SLUG,
   stats: () => store?.stats(config.TESTER_HANDLE_HASHES, now()) ?? Promise.resolve(zeroStats()), official: board.get,
 }));
+let kickInbound: (() => void) | undefined;
 app.route("/", webhookRoutes({
   inbox, verify: config.LINQ_VERIFY_SIGNATURES, secret: config.LINQ_WEBHOOK_SECRET,
   hashSalt: config.HASH_SALT, testerHashes: config.TESTER_HANDLE_HASHES, defaultTz: config.DEFAULT_TZ,
-  dryRun, kick: inbound?.kick ?? (() => undefined), telemetry, now,
+  dryRun, kick: () => kickInbound?.(), telemetry, now,
 }));
-const stopOutbox = scheduler?.start();
-const stopInbound = inbound?.start();
+const stopWorkers = pool && scheduler && inbound ? runDatabaseWorker(pool, () => {
+  const stopOutbox = scheduler.start();
+  const stopInbound = inbound.start();
+  kickInbound = inbound.kick;
+  console.log(`Cue scheduler started (dry-run=${dryRun})`);
+  return async () => {
+    kickInbound = undefined;
+    stopInbound();
+    stopOutbox();
+    await inbound.idle().catch(() => undefined);
+    await scheduler.idle().catch(() => undefined);
+  };
+}) : undefined;
 const stopBoard = board.start();
 const server = serve({ fetch: app.fetch, hostname: config.BIND_HOST, port: config.PORT });
+let stopping = false;
 function shutdown() {
-  stopOutbox?.();
-  stopInbound?.();
+  if (stopping) return;
+  stopping = true;
   stopBoard();
-  server.close(() => { void pool?.end(); });
+  const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+  void Promise.all([closed, stopWorkers?.()]).then(() => pool?.end());
 }
 process.once("SIGINT", shutdown);
 process.once("SIGTERM", shutdown);

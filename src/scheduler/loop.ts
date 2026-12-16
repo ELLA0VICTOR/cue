@@ -141,6 +141,7 @@ export function createScheduler(options: {
 
   return {
     tick,
+    async idle() { await running; },
     start() {
       const timer = setInterval(() => {
         void tick().catch(() => log("Outbox poll failed"));

@@ -54,6 +54,7 @@ export function createInboundWorker(options: {
 
   return {
     tick, kick,
+    async idle() { await running; },
     start() {
       const interval = setInterval(kick, 15000);
       kick();

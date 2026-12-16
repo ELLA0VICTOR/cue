@@ -28,9 +28,36 @@ npx @linqapp/cli webhooks listen --forward-to http://localhost:8787/webhooks/lin
 
 ## Hosting
 
-Cue needs one continuously running Node service and a PostgreSQL database. The included [Dockerfile](Dockerfile) builds the app, applies migrations on startup, and serves the page and API on port 8787. Use a single app replica for this version.
+Cue needs one continuously running Node service and a PostgreSQL database. The [Dockerfile](Dockerfile) applies migrations before starting the server, then listens on `PORT` (8080 by default in the container). The migrator locks the database while applying pending migrations, and the app acquires a separate lock before starting the scheduler. Use one app replica.
 
-The [Northflank Sandbox plan](https://northflank.com/pricing) offers always-on compute and a PostgreSQL add-on at no cost within its allowance, with a payment method required for verification. Create a Sandbox project, add private PostgreSQL, and link the add-on's `POSTGRES_URI` as the app's `DATABASE_URL`. Create a combined service from the source repository using the Dockerfile. Expose port 8787 as HTTP and use the generated HTTPS domain for `PUBLIC_BASE_URL`. Use `/healthz` as the HTTP health check.
+### Northflank Developer Sandbox
+
+1. Open your team's **Billing → Plans** and confirm **Developer Sandbox** is active. Northflank requires a payment method for verification. Keep the project on Northflank Cloud and under the Sandbox allowance. [Northflank pricing](https://northflank.com/pricing)
+2. Choose **Create new → Project**. Enter `cue` and select **Europe – West** (`europe-west`). Use **US – East** only if Europe – West is unavailable to your Sandbox. Keep the app and DB in this project. [Northflank regions](https://northflank.com/cloud/northflank/regions)
+3. In the project, choose **Create new → Addon → PostgreSQL**. Name it `cue-postgres`. Use the smallest Sandbox compute and storage options the form offers, one primary and zero read replicas. Leave **Publicly accessible** off. Use the default database version and leave paid backup options off. [PostgreSQL addon](https://northflank.com/docs/v1/application/databases-and-persistence/deploy-databases-on-northflank/deploy-postgresql-on-northflank)
+4. Open **Secrets → Create secret group**. Name it `cue-env` and select **Runtime variables**. Under **Linked addons**, configure `cue-postgres`, select its private **`POSTGRES_URI`** field, and add `DATABASE_URL` as its alias. Use the standard URI, which starts with `postgresql://`, and leave the linked value masked. Apply the group to the Cue service. If that service does not exist yet, let the group apply to the new project's only service. [Linked addon secrets](https://northflank.com/docs/v1/application/databases-and-persistence/connect-database-secrets-to-workloads)
+5. Add the following values to `cue-env`. Generate `HASH_SALT` in your local terminal with the command below. Keep credential values in the runtime secret group. Leave the optional keys empty or unset if the form requires a value.
+
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+   | Key | Initial value |
+   |---|---|
+   | `HASH_SALT` | The random value from your terminal. Keep it unchanged across deploys. |
+   | `PORT` | `8080` |
+   | `LINQ_DRY_RUN` | `true` |
+   | `LINQ_VERIFY_SIGNATURES` | `true` |
+   | `LINQ_API_KEY`, `LINQ_PHONE_NUMBER`, `LINQ_WEBHOOK_SECRET` | Blank |
+   | `MS_PROJECT_ID`, `MS_PROJECT_SLUG`, `MS_INGEST_KEY` | Blank |
+   | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Blank |
+   | `PUBLIC_BASE_URL` | Blank until the service has a public URL |
+
+6. In the team dashboard, open **Integrations → Git → Link GitHub** and grant access to the private `cue` repository. Choose **Create new → Service → Combined**. Set name `cue`, repository to your GitHub `cue` repository, branch `main`, build method **Dockerfile**, Dockerfile path `/Dockerfile`, and build context `/`. Keep the default Sandbox build resources and image command. Confirm the service inherits `cue-env`. Under **Networking**, set name `http`, port `8080`, protocol **HTTP**, accessibility **Public**. Under **Resources**, select the smallest included deployment plan (`nf-compute-10` if offered, 0.1 vCPU and 256 MiB), set instances to `1`, and leave autoscaling off. Choose **Recreate** under **Advanced resource options → Pod rollout strategy** if available. Set an HTTP readiness probe on port `8080`, path `/healthz`. Create the service. [Git integration](https://northflank.com/docs/v1/application/getting-started/link-your-git-account) · [Combined services](https://northflank.com/docs/v1/application/getting-started/build-and-deploy-your-code) · [Health checks](https://northflank.com/docs/v1/application/observe/configure-health-checks)
+7. Once the deployment is ready, copy its generated public HTTPS URL from the service's networking page. Northflank currently documents generated `*.code.run` addresses. Save the displayed URL as `PUBLIC_BASE_URL` in `cue-env` and choose **Restart dependents**. Check `/healthz` for HTTP 200, the page for **Number coming soon** and no SMS links, and the current container logs for one `Cue scheduler started (dry-run=true)` line. [Public ports](https://northflank.com/docs/v1/application/network/configure-ports) · [Secret group restarts](https://northflank.com/docs/v1/application/secure/manage-secret-groups)
+8. Confirm **Billing → Usage → By project → cue** shows no charge. You can also inspect **cue → Settings → Billing**. Usage updates hourly. [Northflank billing](https://northflank.com/docs/v1/application/billing/monitor-spending)
+
+### Other hosts
 
 On an existing always-on host, create the database and set the same variables. Install with `npm ci --include=dev`, run `npm run build`, apply `npm run db:migrate`, then start with `npm start`. Put an HTTPS reverse proxy or tunnel in front of the service if the host supplies no public HTTPS endpoint.
 
@@ -60,7 +87,7 @@ npm ci
 npm run subscribe
 ```
 
-The command creates one subscription for `message.received`, `message.delivered`, and `message.failed` at `/webhooks/linq?version=2026-02-03`. It scopes the subscription to the supplied number. Copy the printed `LINQ_WEBHOOK_SECRET` into the hosted app environment with `LINQ_API_KEY` and `LINQ_PHONE_NUMBER`. Set `LINQ_DRY_RUN=false`, keep `LINQ_VERIFY_SIGNATURES=true`, and restart the service with those variables. The START and DEMO links appear when the number is set.
+The command creates one subscription for `message.received`, `message.delivered`, and `message.failed` at `/webhooks/linq?version=2026-02-03`. It scopes the subscription to the supplied number. In Northflank, open **cue → Secrets → cue-env** and copy the printed `LINQ_WEBHOOK_SECRET` into that group along with `LINQ_API_KEY` and `LINQ_PHONE_NUMBER`. Set `LINQ_DRY_RUN=false` and keep `LINQ_VERIFY_SIGNATURES=true`. Save and select **Restart dependents**. Check `/healthz` and look for the START and DEMO links on the landing page.
 
 To exclude a tester, run `npm run hash -- <tester-handle>` with your production `HASH_SALT` and append the printed digest to `TESTER_HANDLE_HASHES`. Check the website counter and Merry Shipmas **Connect your app** page after the first real inbound text.
 
