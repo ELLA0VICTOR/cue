@@ -14,6 +14,10 @@ describe("environment", () => {
       .toThrow(/LINQ_VERIFY_SIGNATURES \(Must be true in production\)/);
   });
 
+  it("disables the Luxor planner when its optional key is blank", () => {
+    expect(parseConfig({ LUXOR_API_KEY: "  " }).LUXOR_API_KEY).toBeUndefined();
+  });
+
   it("boots in signed production dry-run mode without live Linq credentials", () => {
     const env = {
       NODE_ENV: "production", DATABASE_URL: "postgresql://localhost/cue",
