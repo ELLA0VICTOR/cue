@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gt, inArray, isNotNull, lt, lte, notInArray, notLik
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { DateTime } from "luxon";
 import type { Contact, ContactIdentity, Conversation, Dinner, Notice, NoticeDraft, Turn } from "../engine/model.ts";
+import { knownCities } from "../engine/locations.ts";
 import { DRY_RUN_CHAT_PREFIX } from "../linq/inbound.ts";
 import { dishes, isDishKey } from "../planner/dishes.ts";
 import { overnightSteps, reminderTime } from "../planner/schedule.ts";
@@ -14,6 +15,10 @@ type Database = NodePgDatabase;
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type PlanRow = typeof plans.$inferSelect;
 type OutboxRow = typeof outbox.$inferSelect;
+
+const cityCallingCodes = JSON.stringify(Object.fromEntries(
+  Object.entries(knownCities).map(([key, { zone, callingCode }]) => [key, { [zone]: callingCode }]),
+));
 
 function readContact(row: typeof users.$inferSelect, identity?: ContactIdentity): Contact {
   return {
@@ -394,10 +399,12 @@ export function createPostgresStore(db: Database) {
     async stats(testerHashes: readonly string[], now: DateTime) {
       const real = and(eq(users.isTester, false), notLike(users.chatId, `${DRY_RUN_CHAT_PREFIX}%`),
         testerHashes.length ? notInArray(users.handleHash, [...testerHashes]) : undefined);
+      const countryCode = sql`coalesce(${users.countryCode}, case when ${users.zoneKnown} then
+        (${cityCallingCodes}::jsonb -> lower(${users.city}) ->> ${users.tz}) end)`;
       const [[dinners], [texts], [totals], [contacts]] = await Promise.all([
         db.select({
           realCooks: sql<number>`count(distinct ${users.id})::int`,
-          countries: sql<number>`count(distinct ${users.countryCode})::int`,
+          countries: sql<number>`count(distinct ${countryCode})::int`,
           plansCreated: sql<number>`count(*) filter (where ${plans.mode} = 'real')::int`,
           practiceRuns: sql<number>`count(*) filter (where ${plans.mode} = 'practice')::int`,
         }).from(plans).innerJoin(users, eq(plans.ownerUserId, users.id))

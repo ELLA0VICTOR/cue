@@ -160,6 +160,8 @@ npm run dev
 
 The local app uses port `8787` by default. Keep `LINQ_DRY_RUN=true` while testing locally. Run `npm run typecheck`, `npm test`, and `npm run build` before shipping a change.
 
+Set `CUE_TEST_DATABASE_URL` to a local PostgreSQL connection to include the country-count integration test in `npm test`. The test uses temporary tables.
+
 ## Deployment and operations
 
 The [Dockerfile](./Dockerfile) runs pending database migrations before opening port `8080`. PostgreSQL advisory locks protect migrations and ensure only one scheduler runs. For the Northflank Sandbox, use **one combined service, one private PostgreSQL addon, and one application instance** with autoscaling off. Confirm Sandbox coverage on your team’s billing page. [Northflank pricing](https://northflank.com/pricing)

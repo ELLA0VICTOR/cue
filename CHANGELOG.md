@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.2 · December 16, 2026
+
+- Count confirmed planning cities for cooks whose iMessage handles have no phone country code.
+
 ## v1.3.1 · December 16, 2026
 
 - When a helper runs late and pushes dinner back, Cue tells the host the new serving time.

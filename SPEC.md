@@ -594,7 +594,7 @@ await fetch("https://app.merryshipmas.com/api/v1/public/users", {
 ### 9.2 Our own counter
 
 - A "real user" = a unique `handle_hash` that has created at least one plan or practice run, is not `is_tester`, and is not in `TESTER_HANDLE_HASHES`. Peer testers, other builders and voters don't count for judging, so Victor adds their hashes to the exclude list (a small script `npm run hash -- +1555...` prints the hash; never commit raw numbers).
-- Public `GET /stats.json`: `{ realCooks, plansCreated, practiceRuns, stepsTexted, countries: number, updatedAt }`. `countries` = number of distinct country codes (from the handle prefix, stored as a separate 1-3 digit code, not the number).
+- Public `GET /stats.json`: `{ realCooks, plansCreated, practiceRuns, stepsTexted, countries: number, updatedAt }`. `countries` counts distinct calling codes. Use the stored 1–3 digit code from the handle when available. If there is no code, use a recognized, confirmed planning city whose time zone matches the city entry. Leave unknown locations out.
 - Landing page shows the counters live (fetch every 30 s).
 - Log every send/receive count into `metrics_daily` so Victor can screenshot growth day by day for the submission.
 - No fake numbers, ever. If the count is small, it's small.
