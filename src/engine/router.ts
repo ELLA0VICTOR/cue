@@ -4,6 +4,8 @@ import { detectIntent } from "./intents.ts";
 import { redactHandles, stripLinks } from "./language.ts";
 import type { LanguageService } from "./language.ts";
 import { parseEatTime, parseMenuFallback } from "../planner/parseMenu.ts";
+import { scheduleMenu } from "../planner/schedule.ts";
+import type { ScheduleBuilder } from "../planner/schedule.ts";
 import { shiftSchedule, skipDish } from "../planner/shift.ts";
 import { editDraft, initialPlanReply, menuFollowUp, planDinner } from "./flows/planning.ts";
 import { findDish, markDone, nextReply, remainingReply } from "./flows/cooking.ts";
@@ -11,17 +13,17 @@ import { afterPracticeGap, lastPracticeText, usedPracticeTexts } from "./flows/p
 import { notice, reminders } from "./flows/reminders.ts";
 import type { ContactIdentity, Conversation, ConversationStore, Dinner, NoticeDraft, Turn } from "./model.ts";
 
-export function createEngine(store: ConversationStore, language: LanguageService) {
+export function createEngine(store: ConversationStore, language: LanguageService, build: ScheduleBuilder = scheduleMenu) {
   return {
     async receive(identity: ContactIdentity, rawText: string, now: DateTime, eventId?: string): Promise<void> {
       const text = redactHandles(rawText);
       if (!text) return;
-      await store.runTurn(identity, now, (state) => decide(state, text, now, language), eventId);
+      await store.runTurn(identity, now, (state) => decide(state, text, now, language, build), eventId);
     },
   };
 }
 
-async function decide(state: Conversation, text: string, now: DateTime, language: LanguageService): Promise<Turn> {
+async function decide(state: Conversation, text: string, now: DateTime, language: LanguageService, build: ScheduleBuilder): Promise<Turn> {
   const contact = { ...state.contact };
   const firstContact = contact.state === "NEW";
   contact.lastSeenAt = now;
@@ -75,7 +77,7 @@ async function decide(state: Conversation, text: string, now: DateTime, language
       return;
     }
     if (contact.clock === "24h" && /\b\d{1,2}(?::\d{2})?\s*[ap]\.?m\b/i.test(menuText)) contact.clock = "12h";
-    const dinner = planDinner(menu, menuText, contact, now, mode);
+    const dinner = await planDinner(menu, menuText, contact, now, mode, undefined, build);
     if (!dinner) {
       reply(menuFollowUp(contact, menuText, mode, "time"));
       return;
@@ -110,7 +112,7 @@ async function decide(state: Conversation, text: string, now: DateTime, language
     case "demo": await takeMenu(copy.practiceSample, "practice"); return finish();
     case "practice": {
       if (!intent.menu && plan?.status === "draft" && plan.menu) {
-        const rehearsal = planDinner(plan.menu, plan.menuRaw, contact, now, "practice", plan.schedule.eatAt);
+        const rehearsal = await planDinner(plan.menu, plan.menuRaw, contact, now, "practice", plan.schedule.eatAt, build);
         if (rehearsal) startPractice(rehearsal);
       } else await takeMenu(intent.menu ?? (plan?.status === "draft" ? plan.menuRaw : copy.practiceSample), "practice");
       return finish();
@@ -125,7 +127,7 @@ async function decide(state: Conversation, text: string, now: DateTime, language
       if (plan?.status === "draft") {
         if (plan.schedule.startsAt <= now) {
           const menu = plan.menu ?? await language.parseMenu(plan.menuRaw, localNow());
-          const refreshed = planDinner(menu, plan.menuRaw, contact, now, plan.mode, plan.schedule.eatAt);
+          const refreshed = await planDinner(menu, plan.menuRaw, contact, now, plan.mode, plan.schedule.eatAt, build);
           if (refreshed) {
             plan = refreshed;
             reply(planReply(plan.schedule, contact.clock, contact.city));
@@ -198,7 +200,7 @@ async function decide(state: Conversation, text: string, now: DateTime, language
     const cooking = Boolean(plan && plan.status !== "draft");
     const fallback = parseMenuFallback(text, localNow());
     const changed = plan?.status === "draft"
-      ? await editDraft(text, plan, contact, now, language) : null;
+      ? await editDraft(text, plan, contact, now, language, build) : null;
     if (changed) {
       plan = changed;
       reply(initialPlanReply(plan, contact));

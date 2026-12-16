@@ -1,4 +1,4 @@
-import type { LocalStats } from "../http/landing.ts";
+import type { LocalStats, PublicLuxorRun } from "../http/landing.ts";
 import type { OfficialCount } from "../stats/leaderboard.ts";
 import { Layout } from "./layout.tsx";
 import { Changelog, type Release } from "./components/Changelog.tsx";
@@ -12,13 +12,14 @@ import { Marquee } from "./components/Marquee.tsx";
 import { Navigation } from "./components/Navigation.tsx";
 import { PlanTimeline } from "./components/PlanTimeline.tsx";
 
-export function Page({ phone, origin, slug, snapshot, official, releases }: {
+export function Page({ phone, origin, slug, snapshot, official, releases, luxor }: {
   phone?: string;
   origin: string;
   slug?: string;
   snapshot: LocalStats | null;
   official: OfficialCount | null;
   releases: readonly Release[];
+  luxor: PublicLuxorRun | null;
 }) {
   return (
     <Layout origin={origin} slug={slug}>
@@ -29,7 +30,7 @@ export function Page({ phone, origin, slug, snapshot, official, releases }: {
         <HowItWorks />
         <PlanTimeline />
         <Demo />
-        <Counters snapshot={snapshot} official={official} slug={slug} />
+        <Counters snapshot={snapshot} official={official} slug={slug} luxor={luxor} />
         <Changelog releases={releases} />
         <IphoneNote />
       </main>

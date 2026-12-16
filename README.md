@@ -2,6 +2,27 @@
 
 Cue schedules a Christmas dinner over iMessage. The Node 22 service hosts the companion page, receives Linq webhooks, and runs the reminder outbox. PostgreSQL keeps the schedule and queued work across restarts.
 
+## Luxor Agent Cloud planner
+
+When `LUXOR_API_KEY` is set, Cue parses the menu on its server and uses the [Sandbox SDK](https://luxor.ai/docs/sandbox/sdk) from [src/luxor/planner.ts](src/luxor/planner.ts). It uploads a bundled copy of [scripts/luxor-runner.ts](scripts/luxor-runner.ts) and a JSON request containing the parsed menu, time zone, and scheduling times. The VM runs the same deterministic planner as Cue. Both directions of networking are disabled in the VM. The SDK key, contact identity, and Linq credentials stay on Cue's server.
+
+Cue closes each session after the job and sets a 60-second deadline and VM lifetime. If the key is absent, another sandbox job is in flight, or an SDK call fails, Cue schedules locally. The reply and outbox use the same flow in either case. `/stats.json` exposes the latest successful run in the current process as `luxorPlanner`. When there hasn't been a live run in that process, the landing page labels the bundled verification run below as a test.
+
+### Verify a run
+
+Add `LUXOR_API_KEY` to your ignored local `.env`. Build the runner before using the simulator. The `--luxor` flag runs real sandbox compute and keeps outgoing texts in the terminal.
+
+```powershell
+npm run build
+npm run sim -- --luxor --tz Africa/Lagos --now 2026-12-25T09:00:00
+```
+
+Enter `jollof for 30, chicken, moi moi, dodo. eat at 7`, then `/quit` to print the sandbox result. Verified December 16, 2026 at 14:42:16 UTC in sandbox `01a27f4d-3782-72e6-8cf1-f3b80430ff49`. The run finished in 7.555 seconds, including cleanup. The planner returned 19 steps, starting at 12:55 for a 19:00 dinner in Africa/Lagos.
+
+The recipe connectivity probe used [King Arthur Baking's shortbread recipe](https://www.kingarthurbaking.com/recipes/shortbread-cookies-recipe) in sandbox `01a27f46-9445-710f-9d34-352b7dd5bf41`. The workspace reported `RESTRICTED_NETWORK`, the recipe hostname could not resolve, and Chromium timed out. The probe closed after 17.287 seconds. Cue ships the offline planner path. [Network restrictions](https://luxor.ai/docs/sandbox/sessions#restricted-network) · [CLI reference](https://luxor.ai/docs/sandbox/cli)
+
+For production, add `LUXOR_API_KEY` as a runtime secret in Northflank's `cue-env`, then restart **Services → cue**. Send a new menu with a dinner time and check the landing page or `/stats.json` for a run marked `live`.
+
 ## Local development
 
 ```powershell

@@ -1,6 +1,6 @@
 {
   "name": "cue",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env --import tsx --watch src/index.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && esbuild scripts/luxor-runner.ts --bundle --minify --platform=node --format=esm --target=node22 --outfile=dist/luxor-planner.mjs",
     "start": "node --env-file-if-exists=.env dist/src/index.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
+    "@luxorai/sandbox": "1.12.2",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.12.0",
     "libphonenumber-js": "^1.13.18",
@@ -31,6 +32,7 @@
     "@types/node": "^22.0.0",
     "@types/pg": "^8.15.0",
     "drizzle-kit": "^0.31.0",
+    "esbuild": "0.28.2",
     "tsx": "^4.23.16",
     "typescript": "~5.9.3",
     "vitest": "^4.1.0"

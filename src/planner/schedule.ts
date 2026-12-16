@@ -53,6 +53,10 @@ export interface Schedule {
   warnings: ScheduleWarning[];
 }
 
+export type ScheduleBuilder = (
+  menu: ParsedMenu, eatAt: DateTime, now: DateTime, options: { quietHours: boolean },
+) => Schedule | Promise<Schedule>;
+
 interface PreparedStep extends DishStep {
   durationMin: number;
   batchCount: number;

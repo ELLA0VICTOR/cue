@@ -20,6 +20,11 @@ export const webPracticeCopy = {
     `${copy.practiceHeader(speed)}\nPlan time ${time} · ${dish}: ${step} (${minutes} min)`,
 };
 
+export const luxorPlannerCopy = {
+  live: "Last plan built in a Luxor sandbox",
+  verification: "Verified test plan built in a Luxor sandbox",
+};
+
 export const dishCopy = {
   jollof_rice: {
     label: "Jollof rice",

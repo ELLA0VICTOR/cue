@@ -7,19 +7,23 @@ import { contactIdentity } from "../src/engine/contacts.ts";
 import { createLanguageService, redactHandles } from "../src/engine/language.ts";
 import { createEngine } from "../src/engine/router.ts";
 import { dryRunLinq } from "../src/linq/client.ts";
+import { createLuxorPlanner } from "../src/luxor/planner.ts";
 import { createScheduler } from "../src/scheduler/loop.ts";
 
 const { values } = parseArgs({ options: {
   tz: { type: "string", default: "Africa/Lagos" },
   handle: { type: "string", default: "terminal" },
   now: { type: "string" },
+  luxor: { type: "boolean", default: false },
 } });
 let now: DateTime = values.now ? DateTime.fromISO(values.now, { zone: values.tz }) : DateTime.now().setZone(values.tz);
 if (!now.isValid) throw new Error("Use an IANA time zone and an ISO date/time for --now");
 
 const store = new MemoryStore();
 const client = dryRunLinq((body) => console.log(`[${now.toFormat("HH:mm:ss")}] ${BRAND.name}: ${body}`));
-const engine = createEngine(store, createLanguageService());
+const planner = values.luxor ? createLuxorPlanner(process.env.LUXOR_API_KEY?.trim()) : undefined;
+if (values.luxor && !process.env.LUXOR_API_KEY?.trim()) throw new Error("LUXOR_API_KEY is required for --luxor");
+const engine = createEngine(store, createLanguageService(), planner?.schedule);
 const scheduler = createScheduler({ store, client, now: () => now, softLimit: Number.MAX_SAFE_INTEGER });
 const identity = contactIdentity({
   handle: values.handle, chatId: "terminal", service: "iMessage", salt: "cue-terminal-only",
@@ -66,3 +70,4 @@ for await (const line of lines) {
   if (terminal) lines.prompt();
 }
 lines.close();
+if (planner) console.log("Luxor planner run", JSON.stringify(planner.latestRun()));

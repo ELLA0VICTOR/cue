@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.1 · December 16, 2026
+
+- Run the same dinner planner in a disposable Luxor sandbox when configured, with the local planner available whenever the sandbox cannot finish.
+- Show the sandbox ID, completion time, and duration for a verified planner run on the companion page.
+
 ## v1.1.0 · December 16, 2026
 
 - From tester feedback: @duc-34 asked for a clearer no-iPhone path, and @zhanghui flagged the desktop demo. The top of the page now opens a sped-up web practice in one click and shows the iPhone activation steps alongside it.

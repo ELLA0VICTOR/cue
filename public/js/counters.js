@@ -10,6 +10,7 @@ if (counters) {
   const official = counters.querySelector("[data-official]");
   const template = counters.querySelector("[data-official-template]");
   const spots = counters.querySelector("[data-spots]");
+  const luxor = counters.querySelector("[data-luxor]");
   const meters = [...stats.querySelectorAll("[data-count]")];
   let seen = !("IntersectionObserver" in window);
 
@@ -72,6 +73,18 @@ if (counters) {
         official.querySelector("[data-official-count]").textContent = format(eventCount.real_users);
       }
       spots.hidden = data.spotsAlmostGone !== true;
+      const run = data.luxorPlanner;
+      if (luxor && run && typeof run.sandboxId === "string" && Number.isFinite(Date.parse(run.ranAt))
+        && isCount(run.durationMs) && ["live", "verification"].includes(run.source)) {
+        luxor.querySelector("[data-luxor-label]").textContent = run.source === "live"
+          ? luxor.dataset.liveLabel : luxor.dataset.verificationLabel;
+        const time = luxor.querySelector("[data-luxor-time]");
+        time.dateTime = run.ranAt;
+        time.textContent = run.ranAt.replace("T", " ").replace(/\.\d{3}Z$/, " UTC");
+        luxor.querySelector("[data-luxor-duration]").textContent = (run.durationMs / 1000).toFixed(2);
+        luxor.querySelector("[data-luxor-id]").textContent = run.sandboxId;
+        luxor.hidden = false;
+      }
     } catch {
       // Keep the last successful snapshot during a transient outage.
     }

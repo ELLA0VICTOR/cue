@@ -1,4 +1,5 @@
-import type { LocalStats } from "../../http/landing.ts";
+import { luxorPlannerCopy } from "../../engine/copy.ts";
+import type { LocalStats, PublicLuxorRun } from "../../http/landing.ts";
 import type { OfficialCount } from "../../stats/leaderboard.ts";
 import { content } from "../content.ts";
 import { SectionHeading } from "./SectionHeading.tsx";
@@ -19,10 +20,11 @@ function OfficialLine({ count }: { count?: number }) {
   </b>{content.counters.officialSuffix}</span></>;
 }
 
-export function Counters({ snapshot, official, slug }: {
+export function Counters({ snapshot, official, slug, luxor }: {
   snapshot: LocalStats | null;
   official: OfficialCount | null;
   slug?: string;
+  luxor: PublicLuxorRun | null;
 }) {
   const c = content.counters;
   return (
@@ -47,6 +49,13 @@ export function Counters({ snapshot, official, slug }: {
       {slug && <template data-official-template><OfficialLine /></template>}
       <p class="small" data-reveal="0">{c.refresh}</p>
       <p class="small" data-spots hidden={!(snapshot && snapshot.contacts >= 90)}>{c.spots}</p>
+      <p class="small" data-luxor data-live-label={luxorPlannerCopy.live}
+        data-verification-label={luxorPlannerCopy.verification} hidden={!luxor}>
+        <span data-luxor-label>{luxor && luxorPlannerCopy[luxor.source]}</span>{" · "}
+        <time data-luxor-time datetime={luxor?.ranAt}>{luxor?.ranAt.replace("T", " ").replace(/\.\d{3}Z$/, " UTC")}</time>{" · "}
+        <span data-luxor-duration>{luxor && (luxor.durationMs / 1000).toFixed(2)}</span>{" s · "}
+        <code data-luxor-id>{luxor?.sandboxId}</code>
+      </p>
     </section>
   );
 }

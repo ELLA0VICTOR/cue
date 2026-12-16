@@ -3,6 +3,8 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { jsx } from "hono/jsx";
 import { BRAND } from "../config.ts";
+import type { LuxorPlanRun } from "../luxor/planner.ts";
+import { verifiedLuxorPlan } from "../luxor/verification.ts";
 import type { OfficialCount } from "../stats/leaderboard.ts";
 import { Changelog, readReleases } from "../web/components/Changelog.tsx";
 import { content } from "../web/content.ts";
@@ -19,6 +21,8 @@ export interface LocalStats {
   sendsTotal: number;
   contacts: number;
 }
+
+export type PublicLuxorRun = LuxorPlanRun & { source: "live" | "verification" };
 
 const styles = [
   "tokens", "base", "components/TextCueButton", "components/Navigation", "components/Hero",
@@ -39,10 +43,16 @@ export function landingRoutes(options: {
   slug?: string;
   stats: () => Promise<LocalStats>;
   official: () => OfficialCount | null;
+  luxorRun?: () => LuxorPlanRun | null;
 }) {
   const app = new Hono();
   const { changelog, phone, publicBaseUrl, slug } = options;
   const releases = readReleases(changelog);
+  function getLuxorRun(): PublicLuxorRun {
+    const live = options.luxorRun?.();
+    if (live) return { ...live, source: "live" };
+    return { ...verifiedLuxorPlan, source: "verification" };
+  }
   const getOfficial = () => {
     const official = options.official();
     return official && official.slug === slug ? official : null;
@@ -54,7 +64,7 @@ export function landingRoutes(options: {
   app.get("/", async (context) => {
     const snapshot = await options.stats().catch(() => null);
     const page = jsx(Page, {
-      phone, origin: origin(context.req.url), slug, snapshot, official: getOfficial(), releases,
+      phone, origin: origin(context.req.url), slug, snapshot, official: getOfficial(), releases, luxor: getLuxorRun(),
     });
     return context.html(`<!doctype html>${page}`);
   });
@@ -67,7 +77,7 @@ export function landingRoutes(options: {
         contactsWarned = true;
         console.warn("Linq contact count reached 90");
       }
-      return context.json({ ...stats, spotsAlmostGone: contacts >= 90, official: getOfficial() });
+      return context.json({ ...stats, spotsAlmostGone: contacts >= 90, official: getOfficial(), luxorPlanner: getLuxorRun() });
     } catch {
       return context.json({ error: "stats_unavailable" }, 503);
     }

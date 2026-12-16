@@ -102,7 +102,6 @@ The starter recommends prototyping with `@linqapp/cli` (v2.8.1, Node 22+), the `
 ### Still not confirmed
 
 - Power-ups "Shelled" and "Luxor": power-up prizes on the rules page ($700 and $400). The event chat has a `#help-shelled` channel. What they require is unknown until Victor sends the Power-Ups screen.
-- Nebius: the starter ships an OpenAI-compatible adapter for Nebius Token Factory (`nebius-open/`), and Nebius credits are prizes. Our LLM layer is OpenAI-compatible, so Nebius drops in through env vars if Victor wants it.
 - How `versions_count` on the leaderboard gets filled (probably versions logged on the event site). Victor checks `/ms/build`.
 
 ---
@@ -131,7 +130,8 @@ Landing page  ◀── same Hono app (GET /, /stats.json, /changelog)
 - zod for all external input (webhooks, LLM output).
 - Luxon for time zones.
 - Vitest for tests.
-- LLM through an OpenAI-compatible chat completions endpoint: env `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`. This works with OpenAI, Nebius AI Studio and other compatible providers. Use JSON-schema / JSON mode output and validate with zod.
+- Optional LLM through an OpenAI-compatible chat completions endpoint: env `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`. Use JSON mode and validate with zod.
+- Optional Luxor planner: the same deterministic scheduler runs in a disposable VM with networking disabled. Cue falls back to local scheduling if the VM is unavailable or misses the 60-second deadline.
 - Hosting: Railway (one service + one Postgres) is the quickest path. Any always-on VPS works too (Victor has used Vultr). The service must not sleep. Render's free tier sleeps, so avoid it.
 
 ### Folder layout
@@ -183,6 +183,7 @@ LINQ_DRY_RUN=false
 LLM_BASE_URL=
 LLM_API_KEY=
 LLM_MODEL=
+LUXOR_API_KEY=                       # optional server-side planner sandbox
 LINQ_VERIFY_SIGNATURES=true         # false allowed only outside production (CLI forwarding)
 SEND_SOFT_LIMIT=90
 MS_PROJECT_ID=                      # from app.merryshipmas.com/ms/build -> Connect your app

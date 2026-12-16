@@ -29,6 +29,7 @@ describe("companion page", () => {
     expect(root).toContain('data-count="stepsTexted" data-value="7"');
     expect(root).toContain('data-count="countries" data-value="2"');
     expect(root).toContain("Updated every 30 seconds.");
+    expect(root).toContain("Verified test plan built in a Luxor sandbox");
     expect(root).not.toContain("Official Merry Shipmas count");
     expect(root).toContain("https://cue.example.test/og.png");
     expect(root).toContain('href="/favicon.svg"');
@@ -39,7 +40,9 @@ describe("companion page", () => {
     expect((await app.request("/js/main.js")).status).toBe(200);
     expect((await app.request("/design/landing.html")).status).toBe(404);
     expect(await (await app.request("/changelog")).text()).toContain("From tester feedback:");
-    expect(await (await app.request("/stats.json")).json()).toMatchObject({ sendsTotal: 11, countries: 2, official: null });
+    expect(await (await app.request("/stats.json")).json()).toMatchObject({
+      sendsTotal: 11, countries: 2, official: null, luxorPlanner: { source: "verification" },
+    });
   });
 
   it("renders both inbound-first sms links and the official count when configured", async () => {
@@ -71,6 +74,17 @@ describe("companion page", () => {
     expect(root).toContain("v1.1.0");
     expect(root).toContain("From tester feedback: @duc-34");
     expect(root).toContain("@zhanghui");
+  });
+
+  it("shows only the sandbox run metadata in the companion page and public stats", async () => {
+    const luxorRun = { sandboxId: "sandbox-verification-test", ranAt: "2026-12-16T12:34:56.000Z", durationMs: 2890 };
+    const app = setup({ luxorRun: () => luxorRun });
+    const root = await (await app.request("/")).text();
+    expect(root).toContain("Last plan built in a Luxor sandbox");
+    expect(root).toContain("sandbox-verification-test");
+    expect(root).toContain("2026-12-16 12:34:56 UTC");
+    expect(root).toContain("2.89");
+    expect((await (await app.request("/stats.json")).json()).luxorPlanner).toEqual({ ...luxorRun, source: "live" });
   });
 });
 

@@ -15,6 +15,7 @@ import { webhookRoutes } from "./http/webhook.ts";
 import { dryRunLinq, fetchLinq } from "./linq/client.ts";
 import type { LinqClient } from "./linq/client.ts";
 import { createInboundWorker, DRY_RUN_CHAT_PREFIX } from "./linq/inbound.ts";
+import { createLuxorPlanner } from "./luxor/planner.ts";
 import { createScheduler } from "./scheduler/loop.ts";
 import { createLeaderboard } from "./stats/leaderboard.ts";
 import { createTelemetry } from "./stats/telemetry.ts";
@@ -54,8 +55,9 @@ const scheduler = store ? createScheduler({ store, client, now, softLimit: confi
 const language = createLanguageService({
   baseUrl: config.LLM_BASE_URL, apiKey: config.LLM_API_KEY, model: config.LLM_MODEL,
 });
+const planner = createLuxorPlanner(config.LUXOR_API_KEY);
 const inbound = inbox && store && scheduler ? createInboundWorker({
-  inbox, receive: createEngine(store, language).receive, now, kickOutbox: scheduler.tick,
+  inbox, receive: createEngine(store, language, planner.schedule).receive, now, kickOutbox: scheduler.tick,
 }) : undefined;
 const telemetry = createTelemetry({ projectId: config.MS_PROJECT_ID, ingestKey: config.MS_INGEST_KEY, dryRun });
 const board = createLeaderboard(config.MS_PROJECT_SLUG);
@@ -63,6 +65,7 @@ const changelog = await readFile("CHANGELOG.md", "utf8");
 app.route("/", landingRoutes({
   changelog,
   phone: config.LINQ_PHONE_NUMBER, publicBaseUrl: config.PUBLIC_BASE_URL, slug: config.MS_PROJECT_SLUG,
+  luxorRun: planner.latestRun,
   stats: () => store?.stats(config.TESTER_HANDLE_HASHES, now()) ?? Promise.resolve(zeroStats()), official: board.get,
 }));
 let kickInbound: (() => void) | undefined;

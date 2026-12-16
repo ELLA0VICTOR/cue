@@ -11,3 +11,4 @@
 .pulse{width:10px;height:10px;border-radius:50%;background:#2fbf71;box-shadow:0 0 0 0 rgba(47,191,113,.6);animation:pl 2s infinite}
 @keyframes pl{70%{box-shadow:0 0 0 12px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
 .small{font-size:14px;color:var(--mute);margin-top:12px}
+[data-luxor]{overflow-wrap:anywhere}

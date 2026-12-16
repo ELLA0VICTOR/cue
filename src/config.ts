@@ -24,6 +24,7 @@ const envSchema = z.object({
   LLM_BASE_URL: optional(z.url({ protocol: /^https?$/ })),
   LLM_API_KEY: optional(z.string().min(1)),
   LLM_MODEL: optional(z.string().min(1)),
+  LUXOR_API_KEY: optional(z.string().trim().min(1)),
   SEND_SOFT_LIMIT: z.coerce.number().int().positive().default(90),
   MS_PROJECT_ID: optional(z.string().min(1)),
   MS_PROJECT_SLUG: optional(z.string().min(1)),
