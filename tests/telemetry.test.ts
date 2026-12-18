@@ -37,4 +37,23 @@ describe("Merry Shipmas event telemetry", () => {
     await drain();
     expect(request).toHaveBeenCalledTimes(1);
   });
+
+  it("logs only the ingest HTTP status, including for a rejected event", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const request = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response("Private response body", { status: 403 }));
+    try {
+      const ping = createTelemetry({ projectId: "fixture-project", ingestKey: "fixture-key", request });
+      ping(sender, false);
+      ping(sender, false);
+      await drain();
+      expect(log.mock.calls).toEqual([
+        ["Merry Shipmas ingest HTTP 204"],
+        ["Merry Shipmas ingest HTTP 403"],
+      ]);
+    } finally {
+      log.mockRestore();
+    }
+  });
 });

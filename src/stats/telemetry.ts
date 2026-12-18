@@ -13,6 +13,9 @@ export function createTelemetry(options: {
       method: "POST", headers: { "Content-Type": "application/json", "X-MS-Ingest-Key": ingestKey },
       body: JSON.stringify({ project_id: projectId, channel: "linq", hashed_person_id: `u_${digest.slice(0, 24)}` }),
       redirect: "error", signal: AbortSignal.timeout(3000),
-    })).then((response) => response.body?.cancel()).catch(() => undefined);
+    })).then((response) => {
+      console.info(`Merry Shipmas ingest HTTP ${response.status}`);
+      return response.body?.cancel();
+    }).catch(() => undefined);
   };
 }

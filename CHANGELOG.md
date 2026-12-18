@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.3 · December 18, 2026
+
+- Record the HTTP status of Merry Shipmas ingest requests so operators can verify delivery.
+
 ## v1.3.2 · December 16, 2026
 
 - Count confirmed planning cities for cooks whose iMessage handles have no phone country code.
