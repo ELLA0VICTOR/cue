@@ -1,0 +1,2 @@
+ALTER TABLE "inbound_events" ADD COLUMN "live_imessage" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "inbound_live_imessage_idx" ON "inbound_events" USING btree ("received_at") WHERE "inbound_events"."live_imessage";

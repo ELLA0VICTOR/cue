@@ -8,9 +8,11 @@ import { parseConfig } from "./config.ts";
 import { createPostgresInbox } from "./db/inbound.ts";
 import { runDatabaseWorker } from "./db/locks.ts";
 import { createPostgresStore } from "./db/queries.ts";
+import { readPublicTurns } from "./db/turns.ts";
 import { createEngine } from "./engine/router.ts";
 import { createLanguageService } from "./engine/language.ts";
 import { landingRoutes, zeroStats } from "./http/landing.ts";
+import { linqChecklistRoutes } from "./http/linqChecklist.ts";
 import { webhookRoutes } from "./http/webhook.ts";
 import { dryRunLinq, fetchLinq } from "./linq/client.ts";
 import type { LinqClient } from "./linq/client.ts";
@@ -40,15 +42,11 @@ const pool = config.DATABASE_URL
   ? new pg.Pool({ connectionString: config.DATABASE_URL, connectionTimeoutMillis: 3000 })
   : undefined;
 pool?.on("error", () => console.error("PostgreSQL connection failed"));
-app.get("/healthz", async (context) => {
-  try {
-    await pool?.query("select 1");
-    return context.json({ status: "ok" });
-  } catch {
-    return context.json({ status: "unavailable" }, 503);
-  }
-});
 const db = pool ? drizzle(pool) : undefined;
+app.route("/", linqChecklistRoutes({
+  checkHealth: async () => { await pool?.query("select 1"); },
+  readTurns: () => db ? readPublicTurns(db) : Promise.resolve([]),
+}));
 const store = db ? createPostgresStore(db) : undefined;
 const inbox = db ? createPostgresInbox(db) : undefined;
 const scheduler = store ? createScheduler({ store, client, now, softLimit: config.SEND_SOFT_LIMIT }) : undefined;

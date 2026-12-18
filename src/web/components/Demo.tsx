@@ -14,6 +14,13 @@ export function Demo() {
           <p class="instructions">{webPracticeCopy.instructions}</p>
           <a class="practice-timeline" href="#plan">{webPracticeCopy.timeline}</a>
           <OvenPracticeForm />
+          <a class="practice-timeline" href="/api/turns">{webPracticeCopy.liveActivity}</a>
+          <form class="oven-practice-form" data-brain-test hidden>
+            <label for="brain-menu">{webPracticeCopy.testMenu}</label>
+            <input id="brain-menu" name="message" type="text" value={webPracticeCopy.menu} maxLength={240} required />
+            <button class="btn go" type="submit">{webPracticeCopy.testPlan}</button>
+            <output aria-live="polite" />
+          </form>
           <noscript><p>{webPracticeCopy.script}</p></noscript>
           <p hidden role="alert" data-practice-error>{webPracticeCopy.unavailable}</p>
         </div>

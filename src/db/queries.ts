@@ -278,7 +278,9 @@ export function createPostgresStore(db: Database) {
             if ((current?.contacts ?? 0) >= 90) console.warn("Linq contact count reached 90");
           }
         }
-        if (eventId) await tx.update(inboundEvents).set({ processed: true, payload: null })
+        if (eventId) await tx.update(inboundEvents).set({
+          processed: true, payload: null, liveImessage: productionChat && identity.service === "iMessage",
+        })
           .where(eq(inboundEvents.eventId, eventId));
       });
     },

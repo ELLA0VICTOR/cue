@@ -22,6 +22,13 @@
       "when": 1797366778674,
       "tag": "0002_verified_linq_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797586109850,
+      "tag": "0003_public_linq_turns",
+      "breakpoints": true
     }
   ]
 }

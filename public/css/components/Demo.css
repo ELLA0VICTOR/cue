@@ -27,6 +27,7 @@
 .web-chat-actions .btn:focus-visible{outline-color:var(--pine)}
 .web-chat-actions .btn:disabled,.timeline-actions .btn:disabled{opacity:.52;cursor:default;transform:none}
 .oven-practice-form{display:grid;justify-items:start;gap:10px;margin:24px 0;max-width:38em}
+.oven-practice-form[hidden]{display:none}
 .oven-practice-form label{font-weight:700}
 .oven-practice-form input{width:100%;padding:12px;border:2px solid var(--coal);border-radius:10px;background:var(--cream);color:var(--coal);font:inherit}
 .oven-practice-form :focus-visible{outline-color:var(--coal)}

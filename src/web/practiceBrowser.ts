@@ -12,6 +12,37 @@ if (practice && timeline) {
   start(practice, timeline).catch(() => { practice.querySelector<HTMLElement>("[data-practice-error]")!.hidden = false; });
 }
 
+const brain = document.querySelector<HTMLFormElement>("[data-brain-test]");
+if (brain) {
+  const button = brain.querySelector("button")!;
+  const result = brain.querySelector("output")!;
+  brain.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    result.textContent = "";
+    try {
+      const message = new FormData(brain).get("message");
+      const response = await fetch("/api/brain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) {
+        result.textContent = response.status === 422 ? webPracticeCopy.testPlanInvalid : webPracticeCopy.unavailable;
+        return;
+      }
+      const { dishCount, stepCount, ovenBlockCount } = await response.json();
+      result.textContent = webPracticeCopy.testPlanResult(dishCount, stepCount, ovenBlockCount);
+    } catch {
+      result.textContent = webPracticeCopy.unavailable;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  brain.hidden = false;
+}
+
 const helper = document.querySelector<HTMLDetailsElement>("[data-helper-practice]");
 if (helper) {
   helper.addEventListener("toggle", async function load() {

@@ -207,6 +207,16 @@ For temporary local forwarding, keep `LINQ_DRY_RUN=true`. Sign in with `npx @lin
 
 Cue hashes sender handles before storing identities. Signed webhook events are deduplicated, and live delivery goes through the outbox. Dry-run traffic is excluded from live delivery and official telemetry. When Merry Shipmas ingestion is configured, Cue sends a keyed digest server-side. The landing page displays the official count when the public leaderboard returns the project’s slug.
 
+### Linq checklist endpoints
+
+| Route | Successful response |
+| --- | --- |
+| `GET /api/health` | `{"status":"ok"}`, the same database health check as `/healthz`. |
+| `GET /api/turns` | `{"source":"live","count":2,"turns":[{"direction":"outbound","status":"delivered"},{"direction":"inbound","status":"processed"}]}`. Up to five processed inbound and sent outbound iMessage events, newest first. Outbound states are `accepted`, `delivered`, or `failed`. |
+| `POST /api/brain` | Send `{"message":"jollof and dodo at 7 PM"}` or `{}` for the built-in sample. Returns `status`, `mode`, `dishCount`, `stepCount`, and `ovenBlockCount`. |
+
+The mirror shows transport statuses only. The browser tester runs the planner locally and returns counts without sending iMessages or event telemetry. Both are linked from web practice.
+
 To exclude a test identity, run `npm run hash -- <tester-handle>` with the production `HASH_SALT` and add the resulting digest to `TESTER_HANDLE_HASHES`. The [public stats](https://cue.dixmail.xyz/stats.json) and [health check](https://cue.dixmail.xyz/healthz) are available without credentials.
 
 ## License

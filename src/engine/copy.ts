@@ -29,6 +29,12 @@ export const webPracticeCopy = {
   timelineLead: "Scroll through the sample plan. Once the chat starts, the timeline follows its clock.",
   practiceTitle: "Dinner, step by step.",
   planClock: "Plan time",
+  liveActivity: "See live iMessage activity",
+  testMenu: "Test a dinner menu",
+  testPlan: "Test plan",
+  testPlanResult: (dishes: number, steps: number, blocks: number) =>
+    `Dishes: ${dishes} · Steps: ${steps} · Oven blocks: ${blocks}`,
+  testPlanInvalid: "Enter a menu and dinner time, like jollof and dodo at 7 PM.",
 };
 
 export const luxorPlannerCopy = {

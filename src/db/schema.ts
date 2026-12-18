@@ -120,10 +120,12 @@ export const inboundEvents = pgTable("inbound_events", {
   eventId: text("event_id").primaryKey(),
   receivedAt: timestampWithZone("received_at").notNull().defaultNow(),
   processed: boolean("processed").notNull().default(false),
+  liveImessage: boolean("live_imessage").notNull().default(false),
   payload: jsonb("payload").$type<InboundPayload>(),
   availableAt: timestampWithZone("available_at").notNull().defaultNow(),
 }, (table) => [index("inbound_due_idx").on(table.availableAt)
-  .where(sql`${table.processed} = false and ${table.payload} is not null`)]);
+  .where(sql`${table.processed} = false and ${table.payload} is not null`),
+  index("inbound_live_imessage_idx").on(table.receivedAt).where(sql`${table.liveImessage}`)]);
 
 export const metricsDaily = pgTable("metrics_daily", {
   day: date("day").primaryKey(),
